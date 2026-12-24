@@ -1,0 +1,58 @@
+name: Packages
+
+# Tests the code, builds every Linux package, and tries each one on a clean
+# system. Used by both CI and Release, so a release can't meet untested steps.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    # Fixed on purpose: packages work on this version of Ubuntu and anything newer.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install libraries and the pinned Rust toolchain
+        run: bash packaging/linux/setup.sh
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Package
+        run: bash packaging/linux/package.sh "$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+      - name: Check the size budget
+        run: |
+          size=$(wc -c < target/release/santool)
+          echo "santool: $size bytes (limit 25000000)"
+          test "$size" -le 25000000
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: deb, image: "ubuntu:24.04" }
+          - { kind: deb, image: "debian:13" }
+          - { kind: rpm, image: "fedora:latest" }
+          - { kind: AppImage, image: "debian:13" }
+    name: try ${{ matrix.kind }} on ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: dist
+      - run: docker run --rm -v "$PWD:/w:ro" -w /w ${{ matrix.image }} bash packaging/linux/smoke.sh ${{ matrix.kind }}

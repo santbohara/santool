@@ -1,0 +1,84 @@
+<p align="center"><img src="data/icons/scalable/apps/local.Santool.svg" width="96" alt="Santool logo"></p>
+
+<h1 align="center">Santool</h1>
+
+<p align="center">Offline developer tools for Linux, in one window and on the command line.</p>
+
+<p align="center"><img src="docs/screenshots/json.png" width="680" alt="The JSON formatter, with the list of tools on the left"></p>
+
+<p align="center"><img src="docs/screenshots/markdown.png" width="680" alt="The Markdown preview in the dark theme"></p>
+
+## Tools
+
+| Group | Tools |
+| --- | --- |
+| Convert | JSON and YAML, JSON and CSV, timestamp, number base, cron schedule |
+| Encode and decode | Base64 text and images, URL, HTML entities, GZip, JWT, certificates, QR codes |
+| Format | JSON, SQL, XML |
+| Generate | UUID, password, hash and checksum |
+| Text and test | regex, JSONPath, compare text, compare lists, escape, case and lines, XML validator, Markdown preview |
+| Nepal and everyday | Nepali (BS) and English dates, land area, units, calculator |
+
+## Privacy
+
+- **No network.** At startup the program has the kernel refuse it every internet
+  socket, using a seccomp filter ([src/isolation.rs](src/isolation.rs)). If that
+  fails, it doesn't start.
+- **Nothing saved.** Only preferences are stored, in `~/.config/santool/settings.json`.
+- **No plugins, accounts, telemetry or update checks.**
+
+Text you copy is visible to other programs, as with any clipboard. Passwords and
+tokens are marked so that clipboard histories can leave them out.
+
+## Install
+
+Download from the [releases page](https://github.com/santbohara/santool/releases).
+The packages are for 64-bit Intel and AMD computers.
+
+| System | Command |
+| --- | --- |
+| Fedora 41, RHEL 10 or newer | `sudo dnf install ./santool-<version>-linux-x86_64.rpm` |
+| Ubuntu 24.04, Debian 13 or newer | `sudo apt install ./santool-<version>-linux-x86_64.deb` |
+| Any with glibc 2.39 or newer | `chmod +x santool-<version>-linux-x86_64.AppImage`, then run it |
+| Any with GTK 4.14, libadwaita 1.5 and GtkSourceView 5 | unpack the `.tar.gz` and put `santool` on your `PATH` |
+
+On RHEL, GtkSourceView 5 may need an extra repository such as EPEL. The packages
+are not signed; check them against `SHA256SUMS.txt`.
+
+## Command line
+
+```bash
+cat data.json | santool json
+santool hash --expected 9f86d0... image.iso
+santool nepali-date
+santool --help
+```
+
+## Build
+
+Needs [rustup](https://rustup.rs) or Rust 1.92, and the development packages for
+GTK 4, libadwaita and GtkSourceView 5. `packaging/linux/setup.sh` installs them on
+Ubuntu and Debian.
+
+```bash
+cargo test
+cargo run --release
+```
+
+`packaging/linux/package.sh` makes every package on Ubuntu 24.04.
+`packaging/build-rpm.sh` makes an RPM for the Fedora version it runs on.
+
+To add a tool, describe it in one of the files in `src/tools/`: the window and the
+command line both pick it up. Icons and the logo are drawn by `data/draw.py`.
+
+## Release
+
+Set the version in `Cargo.toml`, run `cargo build` so `Cargo.lock` follows, add a
+section for it to `CHANGELOG.md` (it becomes the release notes), commit, then push
+a matching tag such as `v1.1.0`. GitHub Actions builds the packages, tries each on
+a clean system and publishes them. Running the Release workflow by hand does the
+same without publishing.
+
+## License
+
+See [LICENSE](LICENSE).

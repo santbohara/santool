@@ -1,0 +1,86 @@
+//! Development aid: drives the real window and saves pictures of it.
+//! Usage: shots FOLDER   (run it inside a nested desktop, see packaging/shots.sh)
+use adw::prelude::*;
+use gtk::{gio, glib};
+use santool::ui::App;
+use std::time::Duration;
+
+fn shot(w: &impl IsA<gtk::Widget>, f: String) {
+    let p = gtk::WidgetPaintable::new(Some(w));
+    let s = gtk::Snapshot::new();
+    p.snapshot(&s, w.width() as f64, w.height() as f64);
+    let (Some(n), Some(r)) = (s.to_node(), w.native().and_then(|n| n.renderer())) else {
+        return eprintln!("nothing to save for {f}");
+    };
+    r.render_texture(n, None).save_to_png(&f).unwrap();
+    println!("{f}");
+}
+
+fn main() {
+    santool::isolation::lock().unwrap();
+    santool::ui::prepare();
+    let dir = std::env::args().nth(1).unwrap();
+    let app = adw::Application::builder()
+        .application_id("local.Santool.Shots")
+        .build();
+    app.register(gio::Cancellable::NONE).unwrap();
+    let ui = App::new(&app);
+    let u = ui.clone();
+    app.connect_activate(move |_| u.window.present());
+    let a = app.clone();
+    glib::spawn_future_local(async move {
+        let nap = |ms| glib::timeout_future(Duration::from_millis(ms));
+        nap(1200).await;
+        let md = "# Release notes\n\nSome **bold**, *italic* and `code`, with a [link](https://example.com).\n\n- first\n  - nested\n- [x] done\n- [ ] to do\n\n> Quoted text\n\n```rust\nfn main() {\n    println!(\"hello\");\n}\n```\n\n| Tool | Offline |\n|------|---------|\n| JSON | yes |\n| JWT | yes |\n";
+        for (id, a, b) in [
+            ("json", "{\"name\":\"Santool\",\"offline\":true,\"tools\":[1,2.50,null]}", ""),
+            ("json", "{\"name\": }", ""),
+            ("markdown", md, ""),
+            ("jwt", "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", ""),
+            ("qr", "https://example.com", ""),
+            ("diff", "alpha\nbeta\ngamma", "alpha\nBETA\ngamma\ndelta"),
+            ("timestamp", "1700000000", ""),
+            ("password", "", ""),
+            ("hash", "abc", ""),
+            ("nepali-date", "", ""),
+            ("land-area", "5-3-2-1", ""),
+        ].into_iter().enumerate().map(|(n, x)| { let _ = n; x }) {
+            ui.open(id);
+            let p = ui.page().unwrap();
+            if !a.is_empty() { p.set_text(0, a) }
+            if !b.is_empty() { p.set_text(1, b) }
+            nap(900).await;
+            let n = std::fs::read_dir(&dir).unwrap().count();
+            shot(&ui.window, format!("{dir}/{n:02}-{id}.png"));
+        }
+        let mark = |s: &str| format!("{dir}/{s}.png");
+        ui.open("markdown");
+        adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
+        nap(700).await;
+        shot(&ui.window, mark("dark"));
+        ui.window.set_default_size(560, 700);
+        nap(900).await;
+        shot(&ui.window, mark("narrow"));
+        ui.window.set_default_size(1120, 740);
+        nap(500).await;
+        ui.preferences();
+        nap(900).await;
+        shot(&ui.window, mark("preferences"));
+        // Everything entered must be gone after clearing.
+        ui.clear();
+        nap(300).await;
+        ui.open("json");
+        assert!(
+            ui.page().unwrap().is_blank(),
+            "clearing left something behind"
+        );
+        println!("cleared");
+        for t in santool::tools::all() {
+            ui.open(t.id);
+            nap(60).await;
+        }
+        println!("opened every tool");
+        a.quit();
+    });
+    app.run_with_args::<&str>(&[]);
+}

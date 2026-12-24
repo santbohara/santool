@@ -1,0 +1,23 @@
+/* Named colours rather than CSS variables, which need GTK 4.16. */
+@define-color accent_bg_color #0a70a8;
+@define-color accent_fg_color #ffffff;
+
+.tool-icon { color: @accent_color; }
+.pane { border-radius: 10px; border: 1px solid alpha(currentColor, 0.15); background-color: @view_bg_color; }
+.pane-title { font-weight: 600; }
+.pane textview, .pane textview text { background: transparent; }
+.editor { font-family: "Adwaita Mono", monospace; font-size: 0.95em; }
+.rows, .rows row { background: transparent; }
+.value { font-family: "Adwaita Mono", monospace; }
+.status { padding: 8px 12px; }
+.status.error { color: @error_color; }
+.doc { padding: 6px 18px 24px 18px; }
+.doc .h1 { font-size: 1.9em; font-weight: 700; }
+.doc .h2 { font-size: 1.5em; font-weight: 700; }
+.doc .h3 { font-size: 1.25em; font-weight: 700; }
+.doc .h4 { font-size: 1.05em; font-weight: 700; }
+.doc .code { font-family: "Adwaita Mono", monospace; font-size: 0.95em; background: alpha(currentColor, 0.07); border-radius: 8px; padding: 12px; }
+.doc .quote { border-left: 3px solid @accent_bg_color; padding-left: 12px; opacity: 0.8; }
+.doc .cell { padding: 6px 12px; border-bottom: 1px solid alpha(currentColor, 0.15); }
+.doc .head { font-weight: 700; }
+.dropping { border-color: @accent_bg_color; }

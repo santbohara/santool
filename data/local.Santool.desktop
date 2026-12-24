@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Santool
+GenericName=Developer Tools
+Comment=Offline tools for formatting, converting and checking data
+Exec=santool gui
+Icon=local.Santool
+Terminal=false
+StartupNotify=true
+StartupWMClass=local.Santool
+Categories=Development;
+Keywords=json;yaml;xml;sql;base64;jwt;uuid;hash;regex;diff;markdown;password;nepali;date;ropani;
+Actions=Toggle;
+
+[Desktop Action Toggle]
+Name=Show or Hide
+Exec=santool toggle

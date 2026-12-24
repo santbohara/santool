@@ -1,0 +1,95 @@
+[package]
+name = "santool"
+version = "1.1.0"
+edition = "2024"
+rust-version = "1.92"
+description = "Offline developer toolbox"
+license-file = "LICENSE"
+publish = false
+
+[lib]
+name = "santool"
+path = "src/lib.rs"
+
+[[bin]]
+name = "santool"
+path = "src/main.rs"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "unwind"
+
+[dependencies]
+adw = { version = "0.9", package = "libadwaita", features = ["v1_5"] }
+ashpd = { version = "0.14.3", default-features = false, features = ["async-io", "global_shortcuts"] }
+async-channel = "2.5.0"
+base64 = "0.23.1"
+chrono = "0.4.46"
+chrono-tz = "0.10.4"
+croner = "5.1.2"
+csv = "1.4.0"
+fancy-regex = "0.22.0"
+flate2 = "1.1.11"
+futures-core = "0.3.34"
+getrandom = "0.4.4"
+gtk = { version = "0.11", package = "gtk4", features = ["v4_14"] }
+hmac = "0.13.0"
+html-escape = "0.3.1"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
+ksni = { version = "0.3.9", default-features = false, features = ["blocking", "async-io"] }
+libc = "0.2.192"
+md-5 = "0.11.0"
+num-bigint = "0.5.1"
+percent-encoding = "2.3.2"
+pulldown-cmark = "0.13.6"
+qrcode = { version = "0.15.0", default-features = false }
+roxmltree = "0.21.3"
+rqrr = { version = "0.11.0", default-features = false }
+seccompiler = "0.5.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order", "arbitrary_precision"] }
+serde_json_path = "0.7.2"
+serde_yaml_ng = "0.10.0"
+sha1 = "0.11.0"
+sha2 = "0.11.3"
+similar = "3.3.0"
+sourceview5 = "0.11.3"
+sqlformat = "0.5.1"
+uuid = { version = "1.30.0", features = ["v1", "v4", "v7"] }
+x509-parser = "0.18.1"
+
+[package.metadata.deb]
+maintainer = "Santool"
+copyright = "All rights reserved."
+section = "devel"
+priority = "optional"
+# Worked out from the libraries the program links to.
+depends = "$auto"
+extended-description = "Formatters, converters, encoders, generators, a regex tester, text comparison, a Markdown preview, Nepali dates and more. Everything runs on this computer, and the program blocks its own network access."
+assets = [
+    ["target/release/santool", "usr/bin/", "755"],
+    ["data/local.Santool.desktop", "usr/share/applications/", "644"],
+    ["data/icons/scalable/apps/local.Santool.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["data/local.Santool.png", "usr/share/icons/hicolor/128x128/apps/", "644"],
+    ["packaging/santool.1", "usr/share/man/man1/", "644"],
+    ["target/THIRD-PARTY-LICENSES.txt", "usr/share/doc/santool/", "644"],
+    ["README.md", "usr/share/doc/santool/", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "Santool"
+summary = "Offline developer toolbox"
+license = "LicenseRef-Santool"
+provides = { santool = "*" }
+assets = [
+    { source = "target/release/santool", dest = "/usr/bin/santool", mode = "755" },
+    { source = "data/local.Santool.desktop", dest = "/usr/share/applications/local.Santool.desktop", mode = "644" },
+    { source = "data/icons/scalable/apps/local.Santool.svg", dest = "/usr/share/icons/hicolor/scalable/apps/local.Santool.svg", mode = "644" },
+    { source = "data/local.Santool.png", dest = "/usr/share/icons/hicolor/128x128/apps/local.Santool.png", mode = "644" },
+    { source = "packaging/santool.1", dest = "/usr/share/man/man1/santool.1", mode = "644", doc = true },
+    { source = "LICENSE", dest = "/usr/share/licenses/Santool/LICENSE", mode = "644" },
+    { source = "target/THIRD-PARTY-LICENSES.txt", dest = "/usr/share/licenses/Santool/THIRD-PARTY-LICENSES.txt", mode = "644" },
+    { source = "README.md", dest = "/usr/share/doc/Santool/README.md", mode = "644", doc = true },
+]

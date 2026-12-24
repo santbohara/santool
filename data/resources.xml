@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources><gresource prefix="/local/Santool">
+<file>style.css</file>
+<file>icons/scalable/actions/st-base64-image-symbolic.svg</file>
+<file>icons/scalable/actions/st-base64-symbolic.svg</file>
+<file>icons/scalable/actions/st-calculator-symbolic.svg</file>
+<file>icons/scalable/actions/st-certificate-symbolic.svg</file>
+<file>icons/scalable/actions/st-cron-symbolic.svg</file>
+<file>icons/scalable/actions/st-diff-symbolic.svg</file>
+<file>icons/scalable/actions/st-escape-symbolic.svg</file>
+<file>icons/scalable/actions/st-gzip-symbolic.svg</file>
+<file>icons/scalable/actions/st-hash-symbolic.svg</file>
+<file>icons/scalable/actions/st-html-symbolic.svg</file>
+<file>icons/scalable/actions/st-json-csv-symbolic.svg</file>
+<file>icons/scalable/actions/st-json-symbolic.svg</file>
+<file>icons/scalable/actions/st-json-yaml-symbolic.svg</file>
+<file>icons/scalable/actions/st-jsonpath-symbolic.svg</file>
+<file>icons/scalable/actions/st-jwt-symbolic.svg</file>
+<file>icons/scalable/actions/st-land-area-symbolic.svg</file>
+<file>icons/scalable/actions/st-list-compare-symbolic.svg</file>
+<file>icons/scalable/actions/st-markdown-symbolic.svg</file>
+<file>icons/scalable/actions/st-nepali-date-symbolic.svg</file>
+<file>icons/scalable/actions/st-number-base-symbolic.svg</file>
+<file>icons/scalable/actions/st-password-symbolic.svg</file>
+<file>icons/scalable/actions/st-qr-symbolic.svg</file>
+<file>icons/scalable/actions/st-regex-symbolic.svg</file>
+<file>icons/scalable/actions/st-sql-symbolic.svg</file>
+<file>icons/scalable/actions/st-star-symbolic.svg</file>
+<file>icons/scalable/actions/st-text-symbolic.svg</file>
+<file>icons/scalable/actions/st-timestamp-symbolic.svg</file>
+<file>icons/scalable/actions/st-units-symbolic.svg</file>
+<file>icons/scalable/actions/st-url-symbolic.svg</file>
+<file>icons/scalable/actions/st-uuid-symbolic.svg</file>
+<file>icons/scalable/actions/st-xml-check-symbolic.svg</file>
+<file>icons/scalable/actions/st-xml-symbolic.svg</file>
+<file>icons/scalable/apps/local.Santool.svg</file>
+</gresource></gresources>

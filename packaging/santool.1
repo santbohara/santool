@@ -1,0 +1,39 @@
+.TH SANTOOL 1 2026-12-24 "Santool 1.1.0"
+.SH NAME
+santool \- offline developer toolbox
+.SH SYNOPSIS
+.B santool
+.br
+.B santool gui
+.RI [ TOOL ]
+.br
+.B santool toggle
+.br
+.B santool
+.I TOOL
+.RI [ OPTIONS ]
+.RI [ FILE ]
+.SH DESCRIPTION
+Without arguments, opens the window. With the name of a tool, runs it on
+.I FILE
+or standard input and prints the result.
+.PP
+.B santool \-\-help
+lists the tools, and
+.B santool
+.I TOOL
+.B \-\-help
+lists the options of one tool.
+.SH NETWORK
+At startup the program permanently gives up network access with a seccomp
+filter. It does not start if that fails.
+.SH FILES
+.I ~/.config/santool/settings.json
+holds the preferences. Nothing else is saved.
+.SH EXAMPLES
+.nf
+cat data.json | santool json
+santool json \-\-indent minified data.json
+santool hash \-\-expected 9f86d0... image.iso
+santool uuid \-\-count 3
+.fi

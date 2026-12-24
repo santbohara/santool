@@ -1,0 +1,6 @@
+/target
+/vendor
+/dist
+/package
+*.swp
+__pycache__/
