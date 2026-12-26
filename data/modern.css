@@ -1,0 +1,8 @@
+/* For GTK 4.16 and newer. Personal themes set these variables, not the named colours. */
+.tool-icon, .star:checked { color: var(--accent-color); }
+.pane { background-color: var(--view-bg-color); color: var(--view-fg-color); }
+.pane:focus-within { border-color: alpha(var(--accent-bg-color), 0.8); }
+.pane.dropping { border-color: var(--accent-bg-color); background-color: alpha(var(--accent-bg-color), 0.12); }
+.status.error { color: var(--error-color); background-color: alpha(var(--error-color), 0.1); }
+.doc .quote { border-left-color: var(--accent-bg-color); }
+.reader-page { background-color: var(--view-bg-color); color: var(--view-fg-color); }

@@ -169,6 +169,19 @@ pub enum Block {
     /// Rows of cells; the first row is the heading.
     Table(Vec<Vec<String>>),
     Rule,
+    /// Pictures next to each other, as in a row of badges.
+    Images(Vec<Image>),
+    Center(Box<Block>),
+}
+
+/// A picture named in a document. All plain text.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Image {
+    pub src: String,
+    pub alt: String,
+    /// Where clicking it leads, or "".
+    pub link: String,
+    pub width: Option<u32>,
 }
 
 #[derive(Default, Debug)]

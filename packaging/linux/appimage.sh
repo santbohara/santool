@@ -35,6 +35,7 @@ system=/usr/lib/x86_64-linux-gnu
 mkdir -p "$lib" "$app/usr/share/doc"
 install -Dm755 "$binary" "$app/usr/bin/santool"
 install -Dm644 "$root/data/local.Santool.desktop" "$app/usr/share/applications/local.Santool.desktop"
+install -Dm644 "$root/data/local.Santool.Viewer.desktop" "$app/usr/share/applications/local.Santool.Viewer.desktop"
 install -Dm644 "$root/data/icons/scalable/apps/local.Santool.svg" "$app/usr/share/icons/hicolor/scalable/apps/local.Santool.svg"
 install -Dm644 "$root/target/THIRD-PARTY-LICENSES.txt" "$app/usr/share/doc/santool/THIRD-PARTY-LICENSES.txt"
 cp "$root/data/local.Santool.desktop" "$app/"

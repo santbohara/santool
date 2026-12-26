@@ -1,6 +1,6 @@
 [package]
 name = "santool"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2024"
 rust-version = "1.92"
 description = "Offline developer toolbox"
@@ -45,6 +45,7 @@ num-bigint = "0.5.1"
 percent-encoding = "2.3.2"
 pulldown-cmark = "0.13.6"
 qrcode = { version = "0.15.0", default-features = false }
+resvg = { version = "0.51.0", default-features = false }
 roxmltree = "0.21.3"
 rqrr = { version = "0.11.0", default-features = false }
 seccompiler = "0.5.0"
@@ -65,12 +66,14 @@ maintainer = "Santool"
 copyright = "All rights reserved."
 section = "devel"
 priority = "optional"
-# Worked out from the libraries the program links to.
-depends = "$auto"
+# Worked out from the libraries the program links to, plus what GTK needs to
+# draw the tool icons, which it only recommends.
+depends = "$auto, librsvg2-common"
 extended-description = "Formatters, converters, encoders, generators, a regex tester, text comparison, a Markdown preview, Nepali dates and more. Everything runs on this computer, and the program blocks its own network access."
 assets = [
     ["target/release/santool", "usr/bin/", "755"],
     ["data/local.Santool.desktop", "usr/share/applications/", "644"],
+    ["data/local.Santool.Viewer.desktop", "usr/share/applications/", "644"],
     ["data/icons/scalable/apps/local.Santool.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
     ["data/local.Santool.png", "usr/share/icons/hicolor/128x128/apps/", "644"],
     ["packaging/santool.1", "usr/share/man/man1/", "644"],
@@ -86,6 +89,7 @@ provides = { santool = "*" }
 assets = [
     { source = "target/release/santool", dest = "/usr/bin/santool", mode = "755" },
     { source = "data/local.Santool.desktop", dest = "/usr/share/applications/local.Santool.desktop", mode = "644" },
+    { source = "data/local.Santool.Viewer.desktop", dest = "/usr/share/applications/local.Santool.Viewer.desktop", mode = "644" },
     { source = "data/icons/scalable/apps/local.Santool.svg", dest = "/usr/share/icons/hicolor/scalable/apps/local.Santool.svg", mode = "644" },
     { source = "data/local.Santool.png", dest = "/usr/share/icons/hicolor/128x128/apps/local.Santool.png", mode = "644" },
     { source = "packaging/santool.1", dest = "/usr/share/man/man1/santool.1", mode = "644", doc = true },

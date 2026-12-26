@@ -1,23 +1,52 @@
-/* Named colours rather than CSS variables, which need GTK 4.16. */
+/* Named colours rather than CSS variables, which need GTK 4.16: see modern.css. */
 @define-color accent_bg_color #0a70a8;
 @define-color accent_fg_color #ffffff;
 
 .tool-icon { color: @accent_color; }
-.pane { border-radius: 10px; border: 1px solid alpha(currentColor, 0.15); background-color: @view_bg_color; }
+.star:checked { background: none; color: @accent_color; }
+.star:checked:hover { background: alpha(currentColor, 0.1); }
+
+.pane { border-radius: 10px; border: 1px solid alpha(currentColor, 0.15); background-color: @view_bg_color; transition: border-color 150ms; }
+.pane:focus-within { border-color: alpha(@accent_bg_color, 0.8); }
+.pane.dropping { border-color: @accent_bg_color; background-color: alpha(@accent_bg_color, 0.12); }
 .pane-title { font-weight: 600; }
 .pane textview, .pane textview text { background: transparent; }
 .editor { font-family: "Adwaita Mono", monospace; font-size: 0.95em; }
+.hint { padding: 10px 13px; opacity: 0.5; }
+
+/* The gap between the two sides is the handle; a line there looks like a third pane. */
+.halves > separator { min-width: 12px; min-height: 12px; background: none; box-shadow: none; }
+.halves > separator:hover { background-color: alpha(currentColor, 0.06); border-radius: 6px; }
+
 .rows, .rows row { background: transparent; }
+.rows row:not(:last-child) { border-bottom: 1px solid alpha(currentColor, 0.08); }
 .value { font-family: "Adwaita Mono", monospace; }
 .status { padding: 8px 12px; }
-.status.error { color: @error_color; }
+.status.error { color: @error_color; background-color: alpha(@error_color, 0.1); }
+
 .doc { padding: 6px 18px 24px 18px; }
 .doc .h1 { font-size: 1.9em; font-weight: 700; }
 .doc .h2 { font-size: 1.5em; font-weight: 700; }
 .doc .h3 { font-size: 1.25em; font-weight: 700; }
 .doc .h4 { font-size: 1.05em; font-weight: 700; }
-.doc .code { font-family: "Adwaita Mono", monospace; font-size: 0.95em; background: alpha(currentColor, 0.07); border-radius: 8px; padding: 12px; }
-.doc .quote { border-left: 3px solid @accent_bg_color; padding-left: 12px; opacity: 0.8; }
+.doc .code { border-radius: 8px; background: alpha(currentColor, 0.07); }
+.doc .code label { font-family: "Adwaita Mono", monospace; font-size: 0.95em; padding: 12px; }
+.doc .code button { margin: 6px; opacity: 0; transition: opacity 150ms; }
+.doc .code:hover button, .doc .code button:focus-visible { opacity: 1; }
+.doc .quote { border-left: 3px solid @accent_bg_color; padding-left: 12px; }
+.doc .quote label { opacity: 0.8; }
 .doc .cell { padding: 6px 12px; border-bottom: 1px solid alpha(currentColor, 0.15); }
 .doc .head { font-weight: 700; }
-.dropping { border-color: @accent_bg_color; }
+.doc .chip { padding: 4px 10px; border-radius: 6px; background: alpha(currentColor, 0.07); }
+.doc picture { border-radius: 6px; }
+
+.reader { padding: 18px 32px 64px 32px; }
+.reader label { line-height: 1.45; }
+.reader .code label { line-height: 1.3; }
+.reader .h1, .reader .h2 { padding-bottom: 6px; border-bottom: 1px solid alpha(currentColor, 0.12); }
+.reader .center.h1, .reader .center.h2 { border: none; }
+/* Items stay close together, and the line beside a quote is unbroken. */
+.reader .item + .item { margin-top: -5px; }
+.reader .quote + .quote { margin-top: -12px; padding-top: 12px; }
+.finding label > selection { background-color: #f8c33c; color: #000000; }
+.outline row { min-height: 30px; }

@@ -68,7 +68,7 @@ mod imp {
             orientation: gtk::Orientation,
             for_size: i32,
         ) -> (i32, i32, i32, i32) {
-            let (mut min, mut natural, mut count) = (0, 0, 0);
+            let (mut min, mut natural, mut count, mut lowest) = (0, 0, 0, 0);
             let mut next = widget.first_child();
             while let Some(child) = next {
                 next = child.next_sibling();
@@ -76,6 +76,7 @@ mod imp {
                     let m = child.measure(gtk::Orientation::Horizontal, -1);
                     min = min.max(m.0);
                     natural += m.1;
+                    lowest = lowest.max(child.measure(gtk::Orientation::Vertical, -1).0);
                     count += 1;
                 }
             }
@@ -88,7 +89,8 @@ mod imp {
                 if for_size < 0 { natural } else { for_size },
                 |_, _, _, _, _| {},
             );
-            (height, height, -1, -1)
+            // Without a width to go by, pictures could still become smaller.
+            (if for_size < 0 { lowest } else { height }, height, -1, -1)
         }
 
         fn allocate(&self, widget: &gtk::Widget, width: i32, _: i32, _: i32) {

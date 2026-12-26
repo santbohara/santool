@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Santool Markdown Viewer
+GenericName=Markdown Viewer
+Comment=Read Markdown files with their pictures and links, offline
+Exec=santool view %F
+Icon=local.Santool
+Terminal=false
+StartupNotify=true
+StartupWMClass=local.Santool.Viewer
+Categories=Office;Viewer;
+MimeType=text/markdown;text/x-markdown;
+Keywords=markdown;md;readme;reader;preview;

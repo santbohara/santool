@@ -19,6 +19,22 @@
 | Text and test | regex, JSONPath, compare text, compare lists, escape, case and lines, XML validator, Markdown preview |
 | Nepal and everyday | Nepali (BS) and English dates, land area, units, calculator |
 
+## Reading Markdown files
+
+Santool can open `.md` files like a picture or PDF viewer does. Right-click one,
+choose *Open With*, pick **Santool Markdown Viewer** and make it the default. Or run
+`santool view README.md`.
+
+<p align="center"><img src="docs/screenshots/viewer.png" width="680" alt="A Markdown file with a picture, a list and a table, open in the viewer"></p>
+
+It shows pictures that are on this computer, including SVG. Pictures on the internet
+are only named, because nothing is ever downloaded. Web links open in your browser
+when you click them, other Markdown files open in the same window, and any other file
+is shown in its folder rather than opened.
+
+The viewer is a process of its own, so a document from someone else never shares
+memory with the passwords or tokens you enter into the tools.
+
 ## Privacy
 
 - **No network.** At startup the program has the kernel refuse it every internet
@@ -51,6 +67,7 @@ are not signed; check them against `SHA256SUMS.txt`.
 cat data.json | santool json
 santool hash --expected 9f86d0... image.iso
 santool nepali-date
+santool view README.md
 santool --help
 ```
 

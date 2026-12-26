@@ -75,5 +75,5 @@ for size, out in ((48, "data/tray.png"), (128, "data/local.Santool.png")):
     subprocess.run(["magick", "-background", "none", "-density", str(72 * size / 128 * 4), APP, "-resize", f"{size}x{size}", "-strip", f"PNG32:{out}"], check=True)
 
 files = sorted(os.path.join(r, n) for r, _, ns in os.walk("data/icons") for n in ns if n.endswith(".svg"))
-open("data/resources.xml", "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<gresources><gresource prefix="/local/Santool">\n<file>style.css</file>\n'
+open("data/resources.xml", "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<gresources><gresource prefix="/local/Santool">\n<file>style.css</file>\n<file>modern.css</file>\n<file>window-buttons.css</file>\n'
     + "".join(f"<file>{p[5:]}</file>\n" for p in files) + "</gresource></gresources>\n")

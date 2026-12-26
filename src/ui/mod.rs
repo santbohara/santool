@@ -1,8 +1,11 @@
 //! The window.
 mod doc;
 mod page;
+mod portal;
 mod shortcut;
+mod style;
 mod tray;
+pub mod viewer;
 mod wrap;
 
 use crate::settings::{self, Settings};
@@ -60,6 +63,12 @@ pub struct App {
     shortcut: RefCell<Option<glib::JoinHandle<()>>>,
 }
 
+/// Loads the styling, for a window that is shown without `App`.
+pub fn style(theme: &str) {
+    style::load();
+    style::theme(theme);
+}
+
 /// Must be called before GTK starts, while there is only one thread.
 pub fn prepare() {
     // SAFETY: no other thread is running yet.
@@ -90,6 +99,8 @@ pub fn run(start: Start) -> ExitCode {
         if let Some(c) = app.dbus_connection() {
             let _ = c.flush_sync(gio::Cancellable::NONE);
         }
+        // GLib complains when an app ends without having been run.
+        std::mem::forget(app);
         return ExitCode::SUCCESS;
     }
     let ui = App::new(&app);
@@ -118,33 +129,7 @@ fn action(app: &adw::Application, name: &str, keys: &[&str], f: impl Fn() + 'sta
 impl App {
     /// Builds the window. `app` must already be registered.
     pub fn new(app: &adw::Application) -> Rc<Self> {
-        if let Ok(r) = gio::Resource::from_data(&glib::Bytes::from_static(include_bytes!(concat!(
-            env!("OUT_DIR"),
-            "/app.gresource"
-        )))) {
-            gio::resources_register(&r);
-        }
-        if let Some(d) = gdk::Display::default() {
-            gtk::IconTheme::for_display(&d).add_resource_path("/local/Santool/icons");
-            let css = gtk::CssProvider::new();
-            css.load_from_resource("/local/Santool/style.css");
-            if gtk::minor_version() < 16 {
-                // Newer versions work this out from the background colour.
-                let old = gtk::CssProvider::new();
-                old.load_from_string("@define-color accent_color #1b8ac4;");
-                gtk::style_context_add_provider_for_display(
-                    &d,
-                    &old,
-                    gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-                );
-            }
-            gtk::style_context_add_provider_for_display(
-                &d,
-                &css,
-                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-            );
-        }
-        gtk::Window::set_default_icon_name(APP_ID);
+        style::load();
 
         let settings = Settings::load();
         let (tx, rx) = async_channel::unbounded();
@@ -201,6 +186,7 @@ impl App {
             .icon_name("st-star-symbolic")
             .tooltip_text("Favourite")
             .build();
+        star.add_css_class("star");
         let chead = adw::HeaderBar::new();
         chead.set_title_widget(Some(&title));
         chead.pack_end(&star);
@@ -289,7 +275,7 @@ impl App {
             &["<Ctrl>comma"],
             with!(u, u.preferences()),
         );
-        action(app, "about", &[], with!(u, u.about()));
+        action(app, "about", &[], with!(u, about(&u.window)));
         action(app, "keys", &["<Ctrl>question"], with!(u, u.keys()));
         action(
             app,
@@ -527,13 +513,7 @@ impl App {
     }
 
     fn theme(&self) {
-        adw::StyleManager::default().set_color_scheme(
-            match self.settings.borrow().theme.as_str() {
-                "light" => adw::ColorScheme::ForceLight,
-                "dark" => adw::ColorScheme::ForceDark,
-                _ => adw::ColorScheme::Default,
-            },
-        );
+        style::theme(&self.settings.borrow().theme)
     }
 
     fn change(&self, f: impl FnOnce(&mut Settings)) {
@@ -810,7 +790,7 @@ impl App {
         let g = adw::PreferencesGroup::builder().title("Window").build();
         g.add(&combo(
             "Theme",
-            "",
+            "Light and Dark replace the colours of a personal GTK theme",
             &["Follow system", "Light", "Dark"],
             match s.theme.as_str() {
                 "light" => 1,
@@ -935,9 +915,25 @@ impl App {
         d.add(&p);
         d.present(Some(&self.window));
     }
+}
 
-    fn about(&self) {
-        adw::AboutDialog::builder().application_name(APP_NAME).application_icon(APP_ID).version(crate::VERSION)
-            .comments("Developer tools that stay on this computer. The system blocks this app from every network.").build().present(Some(&self.window));
-    }
+fn about(w: &impl IsA<gtk::Widget>) {
+    adw::AboutDialog::builder()
+        .application_name(APP_NAME)
+        .application_icon(APP_ID)
+        .version(crate::VERSION)
+        .comments("Developer tools that stay on this computer. The system blocks this app from every network.")
+        .build()
+        .present(Some(w));
+}
+
+fn texture(p: crate::picture::Pixels) -> gdk::Texture {
+    gdk::MemoryTexture::new(
+        p.width as i32,
+        p.height as i32,
+        gdk::MemoryFormat::R8g8b8a8,
+        &glib::Bytes::from_owned(p.rgba),
+        p.width as usize * 4,
+    )
+    .upcast()
 }

@@ -35,6 +35,8 @@ pub struct Page {
     doc: gtk::Box,
     doc_scroll: gtk::ScrolledWindow,
     status: gtk::Label,
+    /// Shown in place of a result while there is none.
+    hint: gtk::Label,
     copy: gtk::Button,
     save: gtk::Button,
     last: RefCell<Output>,
@@ -95,6 +97,16 @@ fn editor(b: &sourceview5::Buffer, editable: bool, wrap: bool) -> gtk::ScrolledW
         .build()
 }
 
+fn hint(text: &str) -> gtk::Label {
+    gtk::Label::builder()
+        .label(text)
+        .xalign(0.0)
+        .valign(gtk::Align::Start)
+        .can_target(false)
+        .css_classes(["hint"])
+        .build()
+}
+
 fn all_text(b: &sourceview5::Buffer) -> String {
     b.text(&b.start_iter(), &b.end_iter(), true).into()
 }
@@ -148,7 +160,18 @@ impl Page {
                 if let Some(v) = s.child() {
                     v.update_property(&[gtk::accessible::Property::Label(f.label)]);
                 }
-                stack.add_named(&s, Some("text"));
+                let over = gtk::Overlay::builder().child(&s).build();
+                let h = hint(if f.file {
+                    "Type or paste here, or drop a file"
+                } else {
+                    "Type or paste here"
+                });
+                buf.connect_changed({
+                    let h = h.clone();
+                    move |b| h.set_visible(b.char_count() == 0)
+                });
+                over.add_overlay(&h);
+                stack.add_named(&over, Some("text"));
                 scroll = Some(s);
             }
             let name = gtk::Label::builder()
@@ -247,8 +270,11 @@ impl Page {
             .vexpand(true)
             .hexpand(true)
             .build();
+        let hint = hint("The result appears here");
+        hint.set_vexpand(true);
         for w in [
             status.upcast_ref::<gtk::Widget>(),
+            hint.upcast_ref(),
             rows_scroll.upcast_ref(),
             picture.upcast_ref(),
             doc_scroll.upcast_ref(),
@@ -301,6 +327,7 @@ impl Page {
             };
             let p = gtk::Paned::builder()
                 .orientation(o)
+                .css_classes(["halves"])
                 .start_child(&panes_box)
                 .end_child(&ocol)
                 .shrink_start_child(false)
@@ -309,14 +336,6 @@ impl Page {
                 .resize_end_child(true)
                 .vexpand(true)
                 .build();
-            // Leave room around the divider.
-            if o == gtk::Orientation::Horizontal {
-                panes_box.set_margin_end(6);
-                ocol.set_margin_start(6);
-            } else {
-                panes_box.set_margin_bottom(6);
-                ocol.set_margin_top(6);
-            }
             root.append(&p);
             Some(p)
         };
@@ -335,6 +354,7 @@ impl Page {
             doc: docb,
             doc_scroll,
             status,
+            hint,
             copy,
             save,
             opts: RefCell::new(
@@ -748,7 +768,8 @@ impl Page {
         );
         self.out.set_text(&t.replace('\0', "\u{fffd}"));
         let nothing = o.rows.is_empty() && tex.is_none() && o.blocks.is_empty() && note.is_empty();
-        self.out_view.set_visible(!t.is_empty() || nothing);
+        self.hint.set_visible(t.is_empty() && nothing);
+        self.out_view.set_visible(!t.is_empty());
 
         if self.tool.id == "regex" {
             self.mark(&o.marks);
@@ -866,25 +887,6 @@ impl Page {
     }
 }
 
-/// Decoded by the image library compiled into the app, within fixed limits.
 fn texture(b: &[u8]) -> Option<gdk::Texture> {
-    let mut r = image::ImageReader::new(std::io::Cursor::new(b))
-        .with_guessed_format()
-        .ok()?;
-    let mut lim = image::Limits::default();
-    lim.max_image_width = Some(12_000);
-    lim.max_image_height = Some(12_000);
-    r.limits(lim);
-    let i = r.decode().ok()?.to_rgba8();
-    let (w, h) = i.dimensions();
-    Some(
-        gdk::MemoryTexture::new(
-            w as i32,
-            h as i32,
-            gdk::MemoryFormat::R8g8b8a8,
-            &glib::Bytes::from_owned(i.into_raw()),
-            w as usize * 4,
-        )
-        .upcast(),
-    )
+    crate::picture::decode(b).map(super::texture)
 }

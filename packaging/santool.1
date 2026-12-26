@@ -1,4 +1,4 @@
-.TH SANTOOL 1 2026-12-24 "Santool 1.1.0"
+.TH SANTOOL 1 2026-12-26 "Santool 1.2.0"
 .SH NAME
 santool \- offline developer toolbox
 .SH SYNOPSIS
@@ -8,6 +8,9 @@ santool \- offline developer toolbox
 .RI [ TOOL ]
 .br
 .B santool toggle
+.br
+.B santool view
+.RI [ FILE ...]
 .br
 .B santool
 .I TOOL
@@ -24,9 +27,14 @@ lists the tools, and
 .I TOOL
 .B \-\-help
 lists the options of one tool.
+.PP
+.B santool view
+opens Markdown files to read, each in a window of its own, in a process apart
+from the tools. Pictures are shown when they are files on this computer.
 .SH NETWORK
 At startup the program permanently gives up network access with a seccomp
-filter. It does not start if that fails.
+filter. It does not start if that fails. A web link that is clicked while
+reading a document is handed to the desktop, which opens it in the browser.
 .SH FILES
 .I ~/.config/santool/settings.json
 holds the preferences. Nothing else is saved.
@@ -36,4 +44,5 @@ cat data.json | santool json
 santool json \-\-indent minified data.json
 santool hash \-\-expected 9f86d0... image.iso
 santool uuid \-\-count 3
+santool view README.md
 .fi

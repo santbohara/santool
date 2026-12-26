@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources><gresource prefix="/local/Santool">
 <file>style.css</file>
+<file>modern.css</file>
+<file>window-buttons.css</file>
 <file>icons/scalable/actions/st-base64-image-symbolic.svg</file>
 <file>icons/scalable/actions/st-base64-symbolic.svg</file>
 <file>icons/scalable/actions/st-calculator-symbolic.svg</file>

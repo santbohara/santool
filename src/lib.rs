@@ -3,6 +3,8 @@ pub mod calc;
 pub mod cli;
 pub mod detect;
 pub mod isolation;
+pub mod markdown;
+pub mod picture;
 pub mod settings;
 pub mod tool;
 pub mod tools;

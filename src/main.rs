@@ -7,7 +7,17 @@ fn main() -> ExitCode {
         eprintln!("Santool won't start. {e}");
         return ExitCode::FAILURE;
     }
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    // File names needn't be readable text, so these are passed on as they are.
+    if let Some((_, files)) = args.split_first().filter(|(a, _)| *a == "view")
+        && !files.iter().any(|f| f == "--help" || f == "-h")
+    {
+        return ui::viewer::run(files);
+    }
+    let args: Vec<String> = args
+        .into_iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
     match args.first().map(String::as_str) {
         None => ui::run(ui::Start::Show),
         Some("gui") => match args.get(1).map(String::as_str) {
@@ -20,7 +30,7 @@ fn main() -> ExitCode {
             }
         },
         Some("toggle") => ui::run(ui::Start::Toggle),
-        Some("help" | "--help" | "-h") => {
+        Some("help" | "--help" | "-h" | "view") => {
             print!("{}", cli::usage());
             ExitCode::SUCCESS
         }

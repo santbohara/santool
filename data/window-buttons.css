@@ -1,0 +1,20 @@
+/* Loaded above personal themes, on purpose. Some of them hide the icons of the
+   window buttons and draw an SVG file in their place. GTK reads SVG files with
+   a helper program that can't start once the network is blocked, so the buttons
+   would be invisible. This brings the icons back and leaves the rest alone. */
+windowcontrols > button > image,
+windowcontrols > button:hover > image,
+windowcontrols > button:active > image,
+windowcontrols > button:backdrop > image {
+  -gtk-icon-size: 16px;
+  -gtk-icon-transform: none;
+  color: inherit;
+  opacity: 1;
+  background-image: none;
+}
+windowcontrols > button,
+windowcontrols > button:hover,
+windowcontrols > button:active,
+windowcontrols > button:backdrop { color: inherit; background-image: none; }
+windowcontrols > button:hover > image { background-color: alpha(currentColor, 0.12); border-radius: 100%; }
+windowcontrols > button:active > image { background-color: alpha(currentColor, 0.24); border-radius: 100%; }

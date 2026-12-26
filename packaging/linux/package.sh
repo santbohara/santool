@@ -15,7 +15,7 @@ name="santool-$version-linux-x86_64"
 command -v cargo-deb >/dev/null || cargo install cargo-deb --version 3.8.0 --locked
 command -v cargo-generate-rpm >/dev/null || cargo install cargo-generate-rpm --version 0.21.1 --locked
 
-desktop-file-validate data/local.Santool.desktop
+desktop-file-validate data/local.Santool.desktop data/local.Santool.Viewer.desktop
 mkdir -p dist target
 python3 packaging/licenses.py > target/THIRD-PARTY-LICENSES.txt
 
@@ -37,7 +37,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 folder="$work/santool-$version"
 mkdir "$folder"
-cp "$binary" data/local.Santool.desktop data/icons/scalable/apps/local.Santool.svg \
+cp "$binary" data/local.Santool.desktop data/local.Santool.Viewer.desktop data/icons/scalable/apps/local.Santool.svg \
   packaging/santool.1 LICENSE README.md target/THIRD-PARTY-LICENSES.txt "$folder/"
 tar -C "$work" --owner=0 --group=0 -czf "dist/$name.tar.gz" "santool-$version"
 

@@ -37,31 +37,46 @@ esac
 test "$(echo '{"a": [1, 2]}' | "$run" json --indent minified)" = '{"a":[1,2]}'
 echo "command line: ok"
 
+# Once installed, Markdown files can be opened with it. (An AppImage installs nothing.)
+if [ "$kind" != AppImage ]; then
+  grep -q '^MimeType=text/markdown;' /usr/share/applications/local.Santool.Viewer.desktop
+fi
+
 # The window opens, answers, holds no internet socket, and quits when asked.
 cat > /tmp/window.sh <<'E2'
 set -eu
 Xvfb :7 -screen 0 1280x800x24 > /dev/null 2>&1 &
 sleep 1
-"$1" gui markdown 2> /tmp/window.log &
-app=$!
-ask() { gdbus call --session --dest local.Santool --object-path /local/Santool --method "org.gtk.Actions.$@"; }
-for _ in $(seq 60); do
-  if ask List > /dev/null 2>&1; then
-    sleep 2
-    kill -0 "$app"
-    grep -q '^Seccomp:[[:space:]]*2' "/proc/$app/status"
-    ask Activate quit '[]' '{}' > /dev/null
-    wait "$app"
-    cat /tmp/window.log
-    if grep -E 'CRITICAL|panicked|Theme parser|Failed to load' /tmp/window.log; then exit 1; fi
-    echo "window: ok"
-    exit 0
-  fi
-  sleep 0.5
-done
-cat /tmp/window.log
-echo "the window never answered" >&2
-exit 1
+problems='CRITICAL|panicked|Theme parser|Failed to load'
+
+# try NAME BUS-NAME OBJECT ACTION ARGUMENTS...: start it, wait for it to answer, then end it.
+try() {
+  name=$1 bus=$2 object=$3 action=$4
+  shift 4
+  "$@" 2> /tmp/window.log &
+  app=$!
+  ask() { gdbus call --session --dest "$bus" --object-path "$object" --method "org.gtk.Actions.$@"; }
+  for _ in $(seq 60); do
+    if ask List > /dev/null 2>&1; then
+      sleep 2
+      kill -0 "$app"
+      grep -q '^Seccomp:[[:space:]]*2' "/proc/$app/status"
+      ask Activate "$action" '[]' '{}' > /dev/null
+      wait "$app"
+      cat /tmp/window.log
+      if grep -E "$problems" /tmp/window.log; then exit 1; fi
+      echo "$name: ok"
+      return
+    fi
+    sleep 0.5
+  done
+  cat /tmp/window.log
+  echo "the $name never answered" >&2
+  exit 1
+}
+try window local.Santool /local/Santool quit "$1" gui markdown
+printf '# Title\n\n[link](https://example.com) and `code`\n' > /tmp/readme.md
+try viewer local.Santool.Viewer /local/Santool/Viewer/window/1 close "$1" view /tmp/readme.md
 E2
 export DISPLAY=:7 GDK_BACKEND=x11 GSK_RENDERER=cairo XDG_RUNTIME_DIR=/tmp/runtime
 mkdir -pm 700 "$XDG_RUNTIME_DIR"
