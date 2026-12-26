@@ -331,6 +331,7 @@ impl Viewer {
             )
             .content(&pages)
             .build();
+        super::stay_hidden(&split);
         split
             .bind_property("show-sidebar", &outline_button, "active")
             .bidirectional()
@@ -563,6 +564,10 @@ impl Viewer {
     /// The window that was opened last. For the development aid that takes pictures.
     pub fn latest() -> Option<Rc<Self>> {
         OPEN.with_borrow(|all| all.last().cloned())
+    }
+
+    pub fn outline_shown(&self) -> bool {
+        self.split.shows_sidebar()
     }
 
     /// Follows a link, as a click on it does.

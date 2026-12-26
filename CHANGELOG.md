@@ -3,9 +3,10 @@
 ## 1.2.0
 
 - Reads Markdown files: double-click one, or run `santool view FILE`. Shows pictures from this computer, follows links, and has a list of headings, search, zoom and automatic reloading. It runs apart from the tools, with the same block on the network.
+- The list of tools can be hidden and shown again, with the button at the top left, F9 or Ctrl+B. The choice is remembered. While it is hidden, Ctrl+K still finds a tool.
 - The minimise, maximise and close buttons are visible again with GTK themes that draw them from SVG files, as many do on KDE.
 - "Light" and "Dark" work next to a personal GTK theme, instead of mixing its colours with their own.
-- Clearer panes, errors and lists, and hints in empty panes.
+- Clearer panes, errors and lists, and hints in empty panes. The first text box is ready to type in when the window opens.
 - The .deb always installs what the tool icons need to be drawn.
 
 ## 1.1.0

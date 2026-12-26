@@ -36,6 +36,11 @@ fn main() {
             |v: &Viewer, name: &str| WidgetExt::activate_action(&v.window, name, None).unwrap();
         nap(1500).await;
         shot(&v.window, format!("{dir}/1-top.png"));
+        for width in [600, 1000] {
+            v.window.set_default_size(width, 820);
+            nap(700).await;
+            assert!(!v.outline_shown(), "the headings opened by themselves");
+        }
         v.click("#images");
         nap(400).await;
         shot(&v.window, format!("{dir}/2-heading.png"));

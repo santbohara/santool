@@ -15,6 +15,8 @@ pub struct Settings {
     pub global_shortcut: bool,
     pub favourites: Vec<String>,
     pub wrap: bool,
+    /// Whether the list of tools is shown, when the window is wide enough for it.
+    pub sidebar: bool,
 }
 
 impl Default for Settings {
@@ -29,6 +31,7 @@ impl Default for Settings {
             global_shortcut: false,
             favourites: vec![],
             wrap: true,
+            sidebar: true,
         }
     }
 }

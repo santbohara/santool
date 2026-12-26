@@ -19,6 +19,9 @@
 | Text and test | regex, JSONPath, compare text, compare lists, escape, case and lines, XML validator, Markdown preview |
 | Nepal and everyday | Nepali (BS) and English dates, land area, units, calculator |
 
+**F9** or **Ctrl+B** hides the list of tools and brings it back, and **Ctrl+K** finds a
+tool either way. The menu lists the other keyboard shortcuts.
+
 ## Reading Markdown files
 
 Santool can open `.md` files like a picture or PDF viewer does. Right-click one,

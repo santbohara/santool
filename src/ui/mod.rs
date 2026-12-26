@@ -44,7 +44,7 @@ pub struct App {
     pub settings: RefCell<Settings>,
     toasts: adw::ToastOverlay,
     stack: gtk::Stack,
-    split: adw::NavigationSplitView,
+    split: adw::OverlaySplitView,
     title: adw::WindowTitle,
     star: gtk::ToggleButton,
     list: gtk::ListBox,
@@ -126,6 +126,18 @@ fn action(app: &adw::Application, name: &str, keys: &[&str], f: impl Fn() + 'sta
     app.set_accels_for_action(&format!("app.{name}"), keys);
 }
 
+/// Keeps a sidebar that was hidden from coming back when the window gets wider,
+/// as it otherwise would. One that was open still makes way for a narrow window.
+fn stay_hidden(split: &adw::OverlaySplitView) {
+    let pin = |s: &adw::OverlaySplitView| {
+        if !s.is_collapsed() {
+            s.set_pin_sidebar(!s.shows_sidebar())
+        }
+    };
+    pin(split);
+    split.connect_show_sidebar_notify(pin);
+}
+
 impl App {
     /// Builds the window. `app` must already be registered.
     pub fn new(app: &adw::Application) -> Rc<Self> {
@@ -187,7 +199,12 @@ impl App {
             .tooltip_text("Favourite")
             .build();
         star.add_css_class("star");
+        let side_button = gtk::ToggleButton::builder()
+            .icon_name("st-sidebar-symbolic")
+            .tooltip_text("Show or hide the tools (F9)")
+            .build();
         let chead = adw::HeaderBar::new();
+        chead.pack_start(&side_button);
         chead.set_title_widget(Some(&title));
         chead.pack_end(&star);
         let stack = gtk::Stack::builder().vexpand(true).hexpand(true).build();
@@ -197,11 +214,17 @@ impl App {
         content.add_top_bar(&banner);
         content.set_content(Some(&stack));
 
-        let split = adw::NavigationSplitView::builder()
+        let split = adw::OverlaySplitView::builder()
             .min_sidebar_width(220.0)
             .max_sidebar_width(270.0)
-            .sidebar(&adw::NavigationPage::new(&side, APP_NAME))
-            .content(&adw::NavigationPage::new(&content, "Tool"))
+            .show_sidebar(settings.sidebar)
+            .sidebar(&side)
+            .content(&content)
+            .build();
+        stay_hidden(&split);
+        split
+            .bind_property("show-sidebar", &side_button, "active")
+            .sync_create()
             .build();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&split));
@@ -237,11 +260,27 @@ impl App {
             tx,
             shortcut: Default::default(),
         });
+        let w = Rc::downgrade(&ui);
+        side_button.connect_clicked(move |_| {
+            if let Some(u) = w.upgrade() {
+                u.toggle_sidebar()
+            }
+        });
+        // Only a window on the screen can say what is typed into, so that waits.
+        let (w, first) = (Rc::downgrade(&ui), Cell::new(true));
+        ui.window.connect_map(move |_| {
+            if let (true, Some(u)) = (first.replace(false), w.upgrade()) {
+                glib::idle_add_local_once(move || {
+                    if let Some(p) = u.page() {
+                        p.focus()
+                    }
+                });
+            }
+        });
         ui.wire(rx);
         ui.fill_list();
         ui.theme();
         ui.open("json");
-        ui.split.set_show_content(false);
         ui
     }
 
@@ -282,9 +321,15 @@ impl App {
             "search",
             &["<Ctrl>k", "<Ctrl>f"],
             with!(u, {
-                u.split.set_show_content(false);
+                u.show_sidebar(true);
                 u.search.grab_focus();
             }),
+        );
+        action(
+            app,
+            "sidebar",
+            &["F9", "<Ctrl>b"],
+            with!(u, u.toggle_sidebar()),
         );
         action(
             app,
@@ -336,6 +381,13 @@ impl App {
                     }
                     n += 1;
                 }
+            }
+        });
+        let w = Rc::downgrade(self);
+        self.search.connect_stop_search(move |_| {
+            if let Some(u) = w.upgrade() {
+                u.search.set_text("");
+                u.settle()
             }
         });
         let w = Rc::downgrade(self);
@@ -622,9 +674,45 @@ impl App {
         self.title.set_title(t.name);
         self.star
             .set_active(self.settings.borrow().favourites.iter().any(|f| f == t.id));
-        self.split.set_show_content(true);
+        self.settle();
         self.select();
         p.focus();
+    }
+
+    /// Shows or hides the list of tools. In a wide window this is remembered.
+    fn toggle_sidebar(&self) {
+        let on = !self.split.shows_sidebar();
+        self.show_sidebar(on);
+        if !self.split.is_collapsed() {
+            self.change(|s| s.sidebar = on)
+        }
+    }
+
+    fn show_sidebar(&self, on: bool) {
+        // Typing must not go on in a list that can't be seen.
+        let inside = self
+            .split
+            .sidebar()
+            .zip(gtk::prelude::RootExt::focus(&self.window))
+            .is_some_and(|(s, f)| f.is_ancestor(&s));
+        self.split.set_show_sidebar(on);
+        if !on {
+            self.search.set_text("");
+            if let Some(p) = self.page().filter(|_| inside) {
+                p.focus()
+            }
+        }
+    }
+
+    /// Puts the list away again if it was only opened to choose a tool.
+    fn settle(&self) {
+        if self.split.is_collapsed() || !self.settings.borrow().sidebar {
+            self.show_sidebar(false)
+        }
+    }
+
+    pub fn sidebar_shown(&self) -> bool {
+        self.split.shows_sidebar()
     }
 
     pub fn show(&self, token: Option<String>) {
@@ -666,9 +754,9 @@ impl App {
             self.stack.remove(&p.root)
         }
         if let Some(t) = self.current.get() {
-            let deep = self.split.shows_content();
+            let side = self.split.shows_sidebar();
             self.open(t.id);
-            self.split.set_show_content(deep);
+            self.split.set_show_sidebar(side);
         }
         self.touch();
     }
@@ -895,6 +983,7 @@ impl App {
         let g = adw::PreferencesGroup::new();
         for (t, k) in [
             ("Search tools", "Ctrl+K"),
+            ("Show or hide the tools", "F9 or Ctrl+B"),
             ("Copy result", "Ctrl+Shift+C"),
             ("Clear everything", "Ctrl+Shift+Delete"),
             ("Preferences", "Ctrl+,"),

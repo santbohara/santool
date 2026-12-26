@@ -62,7 +62,46 @@ fn main() {
         nap(900).await;
         shot(&ui.window, mark("narrow"));
         ui.window.set_default_size(1120, 740);
+        nap(700).await;
+        // The list of tools: hidden until asked for, and never in the way when narrow.
+        let press = |name: &str| a.activate_action(name, None);
+        let side = |want: bool, when: &str| {
+            assert_eq!(ui.sidebar_shown(), want, "the list of tools, {when}")
+        };
+        side(true, "at the start");
+        press("sidebar");
+        nap(700).await;
+        side(false, "after hiding it");
+        shot(&ui.window, mark("sidebar-hidden"));
+        ui.window.set_default_size(560, 700);
+        nap(700).await;
+        side(false, "hidden, then narrow");
+        ui.window.set_default_size(1120, 740);
+        nap(700).await;
+        side(false, "hidden, then wide again");
+        press("search");
         nap(500).await;
+        side(true, "while searching");
+        ui.open("jwt");
+        nap(500).await;
+        side(false, "after choosing a tool");
+        press("sidebar");
+        nap(500).await;
+        side(true, "after showing it");
+        ui.window.set_default_size(560, 700);
+        nap(700).await;
+        side(false, "narrow");
+        press("sidebar");
+        nap(700).await;
+        side(true, "opened while narrow");
+        shot(&ui.window, mark("sidebar-narrow"));
+        ui.open("markdown");
+        nap(500).await;
+        side(false, "narrow, after choosing a tool");
+        ui.window.set_default_size(1120, 740);
+        nap(700).await;
+        side(true, "shown, then wide again");
+        println!("the list of tools behaves");
         ui.preferences();
         nap(900).await;
         shot(&ui.window, mark("preferences"));

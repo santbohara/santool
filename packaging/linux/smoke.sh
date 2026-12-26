@@ -61,6 +61,13 @@ try() {
       sleep 2
       kill -0 "$app"
       grep -q '^Seccomp:[[:space:]]*2' "/proc/$app/status"
+      if [ "$name" = window ]; then
+        # Hiding the list of tools works, and is remembered.
+        ask Activate sidebar '[]' '{}' > /dev/null
+        sleep 1
+        grep -q '"sidebar": false' "${XDG_CONFIG_HOME:-$HOME/.config}/santool/settings.json"
+        echo "sidebar: ok"
+      fi
       ask Activate "$action" '[]' '{}' > /dev/null
       wait "$app"
       cat /tmp/window.log
