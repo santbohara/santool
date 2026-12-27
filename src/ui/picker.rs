@@ -6,7 +6,9 @@
 //! Santool that reads the screen. Everywhere else, and if the preview is
 //! switched off, the desktop does the picking. The block on the network covers
 //! every one of these processes.
+use super::clipboard::{self, Copied};
 use super::{parts, portal};
+use crate::clip;
 use crate::color::{self, Color, FORMATS};
 use crate::settings::Settings;
 use crate::tool::Swatch;
@@ -283,6 +285,15 @@ impl Details {
             rows.append(&parts::value_row(label, &f(&c), copy(self)));
         }
         self.body.append(&rows);
+        if self.private {
+            // Selected text would be copied by GTK, which can't mark it.
+            let copy = copy(self);
+            let keep = move |t: &str| {
+                copy(t);
+                true
+            };
+            clipboard::guard(&self.body, &(Rc::new(keep) as _));
+        }
         self.window.set_focus_visible(!copied);
         tile.grab_focus();
     }
@@ -301,12 +312,15 @@ impl Details {
     }
 
     fn copy(self: &Rc<Self>, t: &str) {
-        let done = (!self.private && portal::copy_without_window(t))
-            || super::put(&self.window.clipboard(), t, self.private).is_ok();
-        if !done {
-            return self.toast("Couldn't copy");
+        if !self.private && portal::copy_without_window(t) {
+            return self.toast(&format!("Copied {t}"));
         }
-        self.toast(&format!("Copied {t}"));
+        match clipboard::text(&self.window.clipboard(), t, self.private) {
+            Copied::Plain => self.toast(&format!("Copied {t}")),
+            // The full message doesn't fit in this window.
+            Copied::Marked => self.toast("Copied, marked as secret"),
+            other => self.toast(other.message()),
+        }
     }
 
     fn pick(self: &Rc<Self>) {
@@ -339,15 +353,19 @@ impl Details {
     /// ends. So it waits, out of sight, until something else is copied.
     fn leave(&self) -> glib::Propagation {
         let c = self.window.clipboard();
-        if !c.is_local() || (!self.private && portal::keeps_clipboard()) {
+        // GTK doesn't count a marked copy as its own.
+        let ours = move || c.is_local() || clip::is_held();
+        if !ours() || (!self.private && portal::keeps_clipboard()) {
             return glib::Propagation::Proceed;
         }
         self.window.set_visible(false);
         let app = self.app.clone();
-        c.connect_changed(move |c| {
-            if !c.is_local() {
-                app.quit()
+        glib::timeout_add_local(Duration::from_millis(500), move || {
+            if ours() {
+                return glib::ControlFlow::Continue;
             }
+            app.quit();
+            glib::ControlFlow::Break
         });
         glib::Propagation::Stop
     }

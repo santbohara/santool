@@ -1,6 +1,6 @@
 //! One tool on screen, built from its description.
 use super::parts::{self, icon_button};
-use super::{App, doc, picker};
+use super::{App, clipboard, doc, picker};
 use crate::tool::*;
 use gtk::{gdk, gio, glib, prelude::*};
 use sourceview5::prelude::*;
@@ -408,6 +408,7 @@ impl Page {
             page.sync_scrolling();
         }
         page.colours(app.dark());
+        page.guard(&page.root);
         page.show(Ok(Output::default()));
         if tool.runs_empty {
             page.schedule(0);
@@ -725,6 +726,7 @@ impl Page {
             self.tiles.append(&t);
         }
         self.tiles_scroll.set_visible(!o.swatches.is_empty());
+        self.guard(&self.rows);
         self.rows_scroll.set_visible(!o.rows.is_empty());
         self.rows_scroll.set_vexpand(o.text.is_empty());
 
@@ -738,6 +740,7 @@ impl Page {
 
         self.doc_scroll.set_visible(!o.blocks.is_empty());
         doc::render(&self.doc, &o.blocks);
+        self.guard(&self.doc);
 
         let mut t = o.text.as_str();
         if t.len() > SHOWN {
@@ -808,6 +811,13 @@ impl Page {
         }
     }
 
+    /// Has text that is selected and copied in `w` treated like that of the copy button.
+    fn guard(&self, w: &impl IsA<gtk::Widget>) {
+        let (app, secret) = (self.app.clone(), self.tool.secret);
+        let keep = move |t: &str| app.upgrade().is_some_and(|a| a.copy_selected(t, secret));
+        clipboard::guard(w, &(Rc::new(keep) as _));
+    }
+
     fn copy_text(&self, t: &str) {
         if let Some(a) = self.app.upgrade() {
             a.copy(t, self.tool.secret)
@@ -820,9 +830,10 @@ impl Page {
             self.copy_text(&o.text)
         } else if !o.rows.is_empty() {
             self.copy_text(crate::cli::plain(&o).trim_end())
-        } else if let Some(t) = o.image.as_deref().and_then(texture) {
-            self.root.clipboard().set_texture(&t);
-            self.toast("Image copied");
+        } else if let Some(t) = o.image.as_deref().and_then(texture)
+            && let Some(a) = self.app.upgrade()
+        {
+            a.copy_image(&t, self.tool.secret)
         }
     }
 

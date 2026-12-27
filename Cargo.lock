@@ -1902,6 +1902,7 @@ dependencies = [
  "resvg",
  "roxmltree",
  "rqrr",
+ "rustix",
  "seccompiler",
  "serde",
  "serde_json",

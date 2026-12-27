@@ -1,6 +1,7 @@
 //! Santool: an offline developer toolbox.
 pub mod calc;
 pub mod cli;
+pub mod clip;
 pub mod color;
 pub mod detect;
 pub mod isolation;
