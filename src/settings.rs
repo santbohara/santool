@@ -20,6 +20,10 @@ pub struct Settings {
     /// Whether to show a picked color in every format, and not only copy it.
     pub color_details: bool,
     pub color_shortcut: bool,
+    /// The languages to look for in text on the screen, by the names that
+    /// Tesseract gives them. Empty means English and Nepali.
+    pub text_languages: Vec<String>,
+    pub text_shortcut: bool,
     pub favourites: Vec<String>,
     pub wrap: bool,
     /// Whether the list of tools is shown, when the window is wide enough for it.
@@ -40,6 +44,8 @@ impl Default for Settings {
             color_preview: true,
             color_details: false,
             color_shortcut: false,
+            text_languages: vec![],
+            text_shortcut: false,
             favourites: vec![],
             wrap: true,
             sidebar: true,

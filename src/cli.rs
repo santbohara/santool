@@ -17,7 +17,7 @@ pub fn slug(s: &str) -> String {
 
 pub fn usage() -> String {
     let mut s = String::from(
-        "Santool: offline developer tools\n\nUsage:\n  santool                      Open the window\n  santool gui [TOOL]           Open the window at a tool\n  santool toggle               Show or hide the window\n  santool view [FILE...]       Read Markdown files, with their pictures\n  santool color [OPTIONS]      Pick a color from the screen, and copy it\n  santool TOOL [OPTIONS] [FILE]  Run a tool here (reads standard input without FILE)\n  santool TOOL --help          Show the options of a tool\n",
+        "Santool: offline developer tools\n\nUsage:\n  santool                      Open the window\n  santool gui [TOOL]           Open the window at a tool\n  santool toggle               Show or hide the window\n  santool view [FILE...]       Read Markdown files, with their pictures\n  santool color [OPTIONS]      Pick a color from the screen, and copy it\n  santool extract [OPTIONS]    Copy the text in a part of the screen\n  santool TOOL [OPTIONS] [FILE]  Run a tool here (reads standard input without FILE)\n  santool TOOL --help          Show the options of a tool\n",
     );
     for g in tools::GROUPS {
         s += &format!("\n{g}\n");

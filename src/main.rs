@@ -31,6 +31,7 @@ fn main() -> ExitCode {
         },
         Some("toggle") => ui::run(ui::Start::Toggle),
         Some("color") => ui::picker::run(&args[1..]),
+        Some("extract") => ui::extract::run(&args[1..]),
         Some("help" | "--help" | "-h" | "view") => {
             print!("{}", cli::usage());
             ExitCode::SUCCESS

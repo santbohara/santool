@@ -69,6 +69,9 @@ impl ksni::Tray for Tray {
             item("Pick a color", || {
                 Msg::Pick(ksni::current_xdg_activation_token(), true)
             }),
+            item("Copy text from the screen", || {
+                Msg::Extract(ksni::current_xdg_activation_token(), true)
+            }),
             item("Clear everything", || Msg::Clear),
             MenuItem::Separator,
             item("Quit", || Msg::Quit),

@@ -7,7 +7,7 @@ pub mod detect;
 pub mod isolation;
 pub mod markdown;
 pub mod picture;
-pub mod preview;
+pub mod screen;
 pub mod settings;
 pub mod tool;
 pub mod tools;

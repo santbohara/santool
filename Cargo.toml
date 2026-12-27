@@ -16,10 +16,10 @@ path = "src/lib.rs"
 name = "santool"
 path = "src/main.rs"
 
-# The only program here that reads the screen. See src/bin/santool-color.rs.
+# The only program here that reads the screen. See src/bin/santool-screen.rs.
 [[bin]]
-name = "santool-color"
-path = "src/bin/santool-color.rs"
+name = "santool-screen"
+path = "src/bin/santool-screen.rs"
 
 [profile.release]
 lto = "thin"
@@ -79,14 +79,17 @@ priority = "optional"
 # Worked out from the libraries the program links to, plus what GTK needs to
 # draw the tool icons, which it only recommends.
 depends = "$auto, librsvg2-common"
-extended-description = "Formatters, converters, encoders, generators, a regex tester, text comparison, a Markdown preview, a color picker, Nepali dates and more. Everything runs on this computer, and the program blocks its own network access."
+# Reads text on the screen, in English and Nepali.
+recommends = "tesseract-ocr, tesseract-ocr-eng, tesseract-ocr-nep"
+extended-description = "Formatters, converters, encoders, generators, a regex tester, text comparison, a Markdown preview, a color picker, a text extractor for the screen, Nepali dates and more. Everything runs on this computer, and the program blocks its own network access."
 assets = [
     ["target/release/santool", "usr/bin/", "755"],
-    ["target/release/santool-color", "usr/libexec/", "755"],
+    ["target/release/santool-screen", "usr/libexec/", "755"],
     ["data/local.Santool.desktop", "usr/share/applications/", "644"],
     ["data/local.Santool.Viewer.desktop", "usr/share/applications/", "644"],
     ["data/local.Santool.Color.desktop", "usr/share/applications/", "644"],
-    ["data/local.Santool.Color.Preview.desktop", "usr/share/applications/", "644"],
+    ["data/local.Santool.Extract.desktop", "usr/share/applications/", "644"],
+    ["data/local.Santool.Screen.desktop", "usr/share/applications/", "644"],
     ["data/icons/scalable/apps/local.Santool.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
     ["data/local.Santool.png", "usr/share/icons/hicolor/128x128/apps/", "644"],
     ["packaging/santool.1", "usr/share/man/man1/", "644"],
@@ -101,11 +104,12 @@ license = "LicenseRef-Santool"
 provides = { santool = "*" }
 assets = [
     { source = "target/release/santool", dest = "/usr/bin/santool", mode = "755" },
-    { source = "target/release/santool-color", dest = "/usr/libexec/santool-color", mode = "755" },
+    { source = "target/release/santool-screen", dest = "/usr/libexec/santool-screen", mode = "755" },
     { source = "data/local.Santool.desktop", dest = "/usr/share/applications/local.Santool.desktop", mode = "644" },
     { source = "data/local.Santool.Viewer.desktop", dest = "/usr/share/applications/local.Santool.Viewer.desktop", mode = "644" },
     { source = "data/local.Santool.Color.desktop", dest = "/usr/share/applications/local.Santool.Color.desktop", mode = "644" },
-    { source = "data/local.Santool.Color.Preview.desktop", dest = "/usr/share/applications/local.Santool.Color.Preview.desktop", mode = "644" },
+    { source = "data/local.Santool.Extract.desktop", dest = "/usr/share/applications/local.Santool.Extract.desktop", mode = "644" },
+    { source = "data/local.Santool.Screen.desktop", dest = "/usr/share/applications/local.Santool.Screen.desktop", mode = "644" },
     { source = "data/icons/scalable/apps/local.Santool.svg", dest = "/usr/share/icons/hicolor/scalable/apps/local.Santool.svg", mode = "644" },
     { source = "data/local.Santool.png", dest = "/usr/share/icons/hicolor/128x128/apps/local.Santool.png", mode = "644" },
     { source = "packaging/santool.1", dest = "/usr/share/man/man1/santool.1", mode = "644", doc = true },
@@ -113,3 +117,9 @@ assets = [
     { source = "target/THIRD-PARTY-LICENSES.txt", dest = "/usr/share/licenses/Santool/THIRD-PARTY-LICENSES.txt", mode = "644" },
     { source = "README.md", dest = "/usr/share/doc/Santool/README.md", mode = "644", doc = true },
 ]
+
+# Reads text on the screen, in English and Nepali.
+[package.metadata.generate-rpm.recommends]
+tesseract-libs = "*"
+tesseract-langpack-eng = "*"
+tesseract-langpack-nep = "*"

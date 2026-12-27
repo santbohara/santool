@@ -179,9 +179,12 @@ pub fn copy_without_window(text: &str) -> bool {
 }
 
 /// Shows a short message of the desktop, with a piece of color if there is one.
-pub fn notify(title: &str, text: &str, color: Option<[u8; 4]>) {
+/// `from` is the desktop file of the sender. The message isn't kept anywhere.
+pub fn notify(from: &str, title: &str, text: &str, color: Option<[u8; 4]>) {
+    // Desktops take this part for a kind of HTML.
+    let text = glib::markup_escape_text(text);
     let mut hints = HashMap::from([
-        ("desktop-entry", super::picker::PICKER_ID.to_variant()),
+        ("desktop-entry", from.to_variant()),
         ("transient", true.to_variant()),
     ]);
     if let Some([r, g, b, _]) = color {
@@ -202,14 +205,14 @@ pub fn notify(title: &str, text: &str, color: Option<[u8; 4]>) {
         0u32,
         crate::APP_ID,
         title,
-        text,
+        text.as_str(),
         Vec::<String>::new(),
         hints,
         2500,
     );
     let i = "org.freedesktop.Notifications";
     let path = "/org/freedesktop/Notifications";
-    // Not being able to tell is no reason to fail: the color is copied.
+    // Not being able to tell is no reason to fail: the copy is made.
     let _ = call(i, path, i, "Notify", Some(&what.to_variant()));
 }
 

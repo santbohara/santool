@@ -1,8 +1,10 @@
 //! Copying from a window, and keeping it out of clipboard histories.
-use crate::clip::{MARK, Marked, wayland, x11};
+use super::portal;
+use crate::clip::{MARK, Marked, is_held, wayland, x11};
 use gtk::{gdk, gio, glib, prelude::*};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::Duration;
 
 /// What became of a copy.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -56,6 +58,38 @@ fn put(c: &gdk::Clipboard, value: &glib::Value, marked: Option<Marked>) -> Copie
     }
 }
 
+/// Copies text from a program that has no window, right away. Most desktops
+/// ignore that, but for the two ways that clipboard managers use: KDE's own
+/// clipboard, and the protocol that also carries the marker.
+pub fn without_window(t: &str, hidden: bool) -> Copied {
+    if !hidden {
+        return match portal::copy_without_window(t) {
+            true => Copied::Plain,
+            false => Copied::Failed,
+        };
+    }
+    let Some(name) = std::env::var_os("WAYLAND_DISPLAY") else {
+        return Copied::Failed;
+    };
+    match wayland::copy(&runtime().join(name), Marked::text(t)) {
+        Ok(()) => Copied::Marked,
+        Err(_) => Copied::Failed,
+    }
+}
+
+/// A marked copy is gone once this process ends, so it stays until something
+/// else is copied.
+pub fn wait_until_replaced() {
+    while is_held() {
+        std::thread::sleep(Duration::from_millis(250));
+    }
+}
+
+fn runtime() -> PathBuf {
+    let run = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
+    run.unwrap_or_default()
+}
+
 /// How the window reaches the desktop.
 enum Desktop {
     Wayland(PathBuf),
@@ -65,10 +99,7 @@ enum Desktop {
 fn desktop(d: &gdk::Display) -> Option<Desktop> {
     let name = d.name();
     match d.type_().name() {
-        "GdkWaylandDisplay" => {
-            let run = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
-            Some(Desktop::Wayland(run.unwrap_or_default().join(name)))
-        }
+        "GdkWaylandDisplay" => Some(Desktop::Wayland(runtime().join(name))),
         "GdkX11Display" => Some(Desktop::X11(name.into())),
         _ => None,
     }

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Santool Color Preview
-Comment=Shows the color under the pointer for the color picker
-Exec=/usr/libexec/santool-color
+Name=Santool Screen
+Comment=Reads the screen for the color picker and the text extractor
+Exec=/usr/libexec/santool-screen
 Icon=local.Santool
 Terminal=false
 NoDisplay=true

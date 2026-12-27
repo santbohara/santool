@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 version=${1:?usage: $0 VERSION}
 target=${CARGO_TARGET_DIR:-target}
 binary="$target/release/santool"
-preview="$target/release/santool-color"
+screen="$target/release/santool-screen"
 name="santool-$version-linux-x86_64"
 
 command -v cargo-deb >/dev/null || cargo install cargo-deb --version 3.8.0 --locked
@@ -27,8 +27,8 @@ cargo deb --no-build --no-strip --output "dist/$name.deb"
 {
   echo '[requires]'
   echo 'hicolor-icon-theme = "*"'
-  objdump -p "$binary" "$preview" | awk '$1 == "NEEDED" && $2 !~ /^ld-linux/ { printf "\"%s()(64bit)\" = \"*\"\n", $2 }' | sort -u
-  glibc=$(objdump -T "$binary" "$preview" | grep -oE 'GLIBC_2\.[0-9]+' | sort -Vu | tail -n 1)
+  objdump -p "$binary" "$screen" | awk '$1 == "NEEDED" && $2 !~ /^ld-linux/ { printf "\"%s()(64bit)\" = \"*\"\n", $2 }' | sort -u
+  glibc=$(objdump -T "$binary" "$screen" | grep -oE 'GLIBC_2\.[0-9]+' | sort -Vu | tail -n 1)
   echo "\"libc.so.6($glibc)(64bit)\" = \"*\""
 } > target/rpm-requires.toml
 cargo generate-rpm --auto-req disabled --metadata-overwrite target/rpm-requires.toml --output "dist/$name.rpm"
@@ -38,7 +38,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 folder="$work/santool-$version"
 mkdir "$folder"
-cp "$binary" "$preview" data/local.Santool*.desktop data/icons/scalable/apps/local.Santool.svg \
+cp "$binary" "$screen" data/local.Santool*.desktop data/icons/scalable/apps/local.Santool.svg \
   packaging/santool.1 LICENSE README.md target/THIRD-PARTY-LICENSES.txt "$folder/"
 tar -C "$work" --owner=0 --group=0 -czf "dist/$name.tar.gz" "santool-$version"
 

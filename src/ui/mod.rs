@@ -1,6 +1,8 @@
 //! The window.
 mod clipboard;
 mod doc;
+pub mod extract;
+mod launch;
 mod page;
 mod parts;
 pub mod picker;
@@ -12,6 +14,7 @@ pub mod viewer;
 mod wrap;
 
 use crate::color::FORMATS;
+use crate::screen::reader;
 use crate::settings::{self, Settings};
 use crate::tool::Tool;
 use crate::{APP_ID, APP_NAME, detect, tools};
@@ -36,6 +39,8 @@ pub enum Msg {
     Show(Option<String>),
     /// Lets the user pick a color from the screen; true if a menu is just closing.
     Pick(Option<String>, bool),
+    /// The same to copy text from it.
+    Extract(Option<String>, bool),
     Clear,
     Quit,
     TrayReady(bool),
@@ -482,7 +487,8 @@ impl App {
                 match m {
                     Msg::Toggle(t) => u.toggle(t),
                     Msg::Show(t) => u.show(t),
-                    Msg::Pick(t, menu) => u.pick_color(t, menu),
+                    Msg::Pick(t, menu) => u.launch("color", t, menu),
+                    Msg::Extract(t, menu) => u.launch("extract", t, menu),
                     Msg::Clear => u.clear(),
                     Msg::Quit => u.app.quit(),
                     Msg::TrayReady(on) => {
@@ -526,10 +532,7 @@ impl App {
             std::mem::forget(h);
             drop(u);
         });
-        let s = self.settings.borrow();
-        if s.global_shortcut || s.color_shortcut {
-            self.bind_shortcuts(None)
-        }
+        self.bind_shortcuts(None)
     }
 
     /// Asks the desktop for the shortcuts that are switched on. `tell` is the
@@ -543,14 +546,19 @@ impl App {
             if let Some(old) = old {
                 old.close().await
             }
-            let (toggle, pick) = {
+            let on: Vec<_> = {
                 let s = u.settings.borrow();
-                (s.global_shortcut, s.color_shortcut)
+                let all = [
+                    (s.global_shortcut, shortcut::TOGGLE),
+                    (s.color_shortcut, shortcut::PICK),
+                    (s.text_shortcut, shortcut::EXTRACT),
+                ];
+                all.iter().filter(|s| s.0).map(|s| s.1).collect()
             };
-            if u.asked.get() != turn || !(toggle || pick) {
+            if u.asked.get() != turn || on.is_empty() {
                 return;
             }
-            let got = shortcut::bind(u.tx.clone(), toggle, pick).await;
+            let got = shortcut::bind(u.tx.clone(), &on).await;
             if u.asked.get() != turn {
                 if let Ok(b) = got {
                     b.close().await
@@ -576,9 +584,9 @@ impl App {
         });
     }
 
-    fn pick_color(&self, token: Option<String>, from_menu: bool) {
-        if let Err(e) = picker::start(token, from_menu) {
-            self.toast(&format!("Couldn't start the color picker: {e}"))
+    fn launch(&self, command: &str, token: Option<String>, from_menu: bool) {
+        if let Err(e) = launch::start(command, token, from_menu) {
+            self.toast(&format!("Couldn't start this: {e}"))
         }
     }
 
@@ -883,6 +891,72 @@ impl App {
         self.offer.borrow().is_some()
     }
 
+    /// Which languages to look for in text on the screen. They come with the
+    /// packages of Tesseract, so only what is installed can be chosen.
+    fn languages(self: &Rc<Self>) -> adw::ExpanderRow {
+        let row = adw::ExpanderRow::builder().title("Languages").build();
+        let installed = reader::languages();
+        let chosen = self.settings.borrow().text_languages.clone();
+        let on = |l: &String| match chosen.is_empty() {
+            true => reader::USUAL.split('+').any(|u| u == l),
+            false => chosen.contains(l),
+        };
+        if installed.is_empty() {
+            row.set_subtitle(reader::MISSING);
+            row.set_enable_expansion(false);
+            return row;
+        }
+        let switches: Rc<Vec<(String, adw::SwitchRow)>> = Rc::new(
+            installed
+                .iter()
+                .map(|l| {
+                    let r = adw::SwitchRow::builder().title(reader::name(l));
+                    (l.clone(), r.active(on(l)).build())
+                })
+                .collect(),
+        );
+        let used = |all: &[(String, adw::SwitchRow)]| -> Vec<String> {
+            let on = all.iter().filter(|s| s.1.is_active());
+            on.map(|s| s.0.clone()).collect()
+        };
+        let tell = |row: &adw::ExpanderRow, used: &[String]| {
+            let names: Vec<_> = used.iter().map(|l| reader::name(l)).collect();
+            row.set_subtitle(&names.join(", "))
+        };
+        tell(&row, &used(&switches));
+        for (_, r) in switches.iter() {
+            row.add_row(r);
+            let (u, all) = (Rc::downgrade(self), Rc::downgrade(&switches));
+            let row = row.downgrade();
+            r.connect_active_notify(move |r| {
+                let (Some(u), Some(all), Some(row)) = (u.upgrade(), all.upgrade(), row.upgrade())
+                else {
+                    return;
+                };
+                let now = used(&all);
+                if now.is_empty() {
+                    // Without any there would be nothing to look for.
+                    return r.set_active(true);
+                }
+                tell(&row, &now);
+                u.change(|s| s.text_languages = now);
+            });
+        }
+        if !installed.iter().any(|l| l == "nep") {
+            row.add_row(
+                &adw::ActionRow::builder()
+                    .title("Nepali")
+                    .subtitle("Not installed. The package is tesseract-langpack-nep on Fedora, and tesseract-ocr-nep on Ubuntu and Debian")
+                    .build(),
+            );
+        }
+        // Keeps the list of switches for as long as the row.
+        row.connect_destroy(move |_| {
+            let _ = &switches;
+        });
+        row
+    }
+
     pub fn preferences(self: &Rc<Self>) {
         let s = self.settings.borrow().clone();
         let d = adw::PreferencesDialog::new();
@@ -1002,6 +1076,21 @@ impl App {
             Box::new(|u, on| {
                 u.change(|s| s.color_shortcut = on);
                 u.bind_shortcuts(on.then_some(shortcut::PICK))
+            }),
+        ));
+        page.add(&g);
+        let g = adw::PreferencesGroup::builder()
+            .title("Text from the screen")
+            .description("Draw a box on the screen, and the text in it is copied. Works on KDE Plasma. Start it with a shortcut, from the tray icon, or with “santool extract”.")
+            .build();
+        g.add(&self.languages());
+        g.add(&switch(
+            "Shortcut to copy text",
+            "Works while Santool is in the tray. Your desktop asks which keys to use",
+            s.text_shortcut,
+            Box::new(|u, on| {
+                u.change(|s| s.text_shortcut = on);
+                u.bind_shortcuts(on.then_some(shortcut::EXTRACT))
             }),
         ));
         page.add(&g);

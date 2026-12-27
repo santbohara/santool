@@ -8,7 +8,7 @@ kind=${1:?usage: $0 deb|rpm|AppImage}
 file=$(ls "$PWD"/dist/santool-*."$kind")
 export DEBIAN_FRONTEND=noninteractive
 run=santool
-preview=/usr/libexec/santool-color
+screen=/usr/libexec/santool-screen
 
 case $kind in
   deb)
@@ -31,7 +31,7 @@ case $kind in
     chmod +x /tmp/santool.AppImage
     (cd /tmp && ./santool.AppImage --appimage-extract > /dev/null)
     run=/tmp/squashfs-root/AppRun
-    preview=/tmp/squashfs-root/usr/libexec/santool-color
+    screen=/tmp/squashfs-root/usr/libexec/santool-screen
     # As AppRun sets it for the programs it starts.
     export LD_LIBRARY_PATH=/tmp/squashfs-root/usr/lib
     ;;
@@ -42,10 +42,11 @@ test "$(echo '{"a": [1, 2]}' | "$run" json --indent minified)" = '{"a":[1,2]}'
 test "$("$run" contrast black white | head -n 1 | tr -s ' ')" = 'Contrast 21.00 : 1'
 echo "command line: ok"
 
-# Once installed, Markdown files can be opened with it and colors picked. (An AppImage installs nothing.)
+# Once installed, Markdown files can be opened with it and what is on the screen can be copied. (An AppImage installs nothing.)
 if [ "$kind" != AppImage ]; then
   grep -q '^MimeType=text/markdown;' /usr/share/applications/local.Santool.Viewer.desktop
   grep -q '^Exec=santool color ' /usr/share/applications/local.Santool.Color.desktop
+  grep -q '^Exec=santool extract ' /usr/share/applications/local.Santool.Extract.desktop
 fi
 
 # The window opens, answers, holds no internet socket, and quits when asked.
@@ -93,11 +94,23 @@ try viewer local.Santool.Viewer /local/Santool/Viewer/window/1 close "$1" view /
 # No desktop runs here, so nothing can pick a color. That must be said plainly.
 if "$1" color --print 2> /tmp/color.log; then exit 1; fi
 grep 'no color picker' /tmp/color.log
-code=0; "$2" hex > /tmp/color.log 2>&1 || code=$?
+code=0; "$2" color hex > /tmp/color.log 2>&1 || code=$?
 cat /tmp/color.log
 test "$code" = 3
 echo "color picker: ok"
+# The same for text. Without Tesseract, the user is told what to install.
+if "$1" extract --print 2> /tmp/text.log; then exit 1; fi
+cat /tmp/text.log
+grep 'needs Tesseract' /tmp/text.log
+if [ "$3" = deb ]; then
+  apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-nep > /dev/null
+  "$1" extract --help | grep 'Installed languages: eng, nep'
+  if "$1" extract --print 2> /tmp/text.log; then exit 1; fi
+  cat /tmp/text.log
+  grep 'only works on KDE Plasma' /tmp/text.log
+fi
+echo "text extractor: ok"
 E2
 export DISPLAY=:7 GDK_BACKEND=x11 GSK_RENDERER=cairo XDG_RUNTIME_DIR=/tmp/runtime
 mkdir -pm 700 "$XDG_RUNTIME_DIR"
-timeout 90 dbus-run-session -- bash /tmp/window.sh "$run" "$preview"
+timeout 180 dbus-run-session -- bash /tmp/window.sh "$run" "$screen" "$kind"

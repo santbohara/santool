@@ -7,6 +7,14 @@ use gtk::glib;
 
 pub const TOGGLE: &str = "toggle";
 pub const PICK: &str = "color";
+pub const EXTRACT: &str = "extract";
+
+/// What the desktop calls them, and the keys to suggest.
+const ALL: [(&str, &str, &str); 3] = [
+    (TOGGLE, "Show or hide Santool", "CTRL+ALT+S"),
+    (PICK, "Pick a color", "LOGO+SHIFT+c"),
+    (EXTRACT, "Copy text from the screen", "LOGO+SHIFT+t"),
+];
 
 /// Shortcuts that work until this is closed.
 pub struct Bound {
@@ -25,20 +33,18 @@ impl Bound {
 }
 
 /// A session can be given shortcuts only once, so all of them go together.
-pub async fn bind(tx: Sender<Msg>, toggle: bool, pick: bool) -> Result<Bound, ashpd::Error> {
+pub async fn bind(tx: Sender<Msg>, on: &[&str]) -> Result<Bound, ashpd::Error> {
     // Tells the desktop which app is asking. Works once the package is installed.
     if let Ok(id) = ashpd::AppID::try_from(crate::APP_ID) {
         let _ = ashpd::register_host_app(id).await;
     }
     let g = GlobalShortcuts::new().await?;
     let session = g.create_session(Default::default()).await?;
-    let mut want = Vec::new();
-    if toggle {
-        want.push(NewShortcut::new(TOGGLE, "Show or hide Santool").preferred_trigger("CTRL+ALT+S"));
-    }
-    if pick {
-        want.push(NewShortcut::new(PICK, "Pick a color").preferred_trigger("LOGO+SHIFT+c"));
-    }
+    let want: Vec<_> = ALL
+        .iter()
+        .filter(|s| on.contains(&s.0))
+        .map(|(id, name, keys)| NewShortcut::new(*id, *name).preferred_trigger(*keys))
+        .collect();
     let bound = async {
         g.bind_shortcuts(&session, &want, None, Default::default())
             .await?
@@ -69,6 +75,7 @@ pub async fn bind(tx: Sender<Msg>, toggle: bool, pick: bool) -> Result<Bound, as
                 .map(String::from);
             let _ = tx.try_send(match e.shortcut_id() {
                 PICK => Msg::Pick(token, false),
+                EXTRACT => Msg::Extract(token, false),
                 _ => Msg::Toggle(token),
             });
         }

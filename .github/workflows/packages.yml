@@ -23,6 +23,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
+        env:
+          SANTOOL_NEEDS_TESSERACT: 1
       - run: cargo build --release --locked
       - name: Package
         run: bash packaging/linux/package.sh "$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"

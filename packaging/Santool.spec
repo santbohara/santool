@@ -23,6 +23,10 @@ BuildRequires:  python3
 BuildRequires:  coreutils
 Requires:       hicolor-icon-theme
 Recommends:     adwaita-mono-fonts
+# Reads text on the screen, in English and Nepali.
+Recommends:     tesseract-libs
+Recommends:     tesseract-langpack-eng
+Recommends:     tesseract-langpack-nep
 Provides:       santool = %{version}-%{release}
 ExclusiveArch:  x86_64 aarch64
 
@@ -43,11 +47,12 @@ python3 packaging/licenses.py > THIRD-PARTY-LICENSES.txt
 
 %install
 install -Dpm0755 -s target/rpm/santool %{buildroot}%{_bindir}/santool
-install -Dpm0755 -s target/rpm/santool-color %{buildroot}%{_libexecdir}/santool-color
+install -Dpm0755 -s target/rpm/santool-screen %{buildroot}%{_libexecdir}/santool-screen
 install -Dpm0644 data/%{app_id}.desktop %{buildroot}%{_datadir}/applications/%{app_id}.desktop
 install -Dpm0644 data/%{app_id}.Viewer.desktop %{buildroot}%{_datadir}/applications/%{app_id}.Viewer.desktop
 install -Dpm0644 data/%{app_id}.Color.desktop %{buildroot}%{_datadir}/applications/%{app_id}.Color.desktop
-install -Dpm0644 data/%{app_id}.Color.Preview.desktop %{buildroot}%{_datadir}/applications/%{app_id}.Color.Preview.desktop
+install -Dpm0644 data/%{app_id}.Extract.desktop %{buildroot}%{_datadir}/applications/%{app_id}.Extract.desktop
+install -Dpm0644 data/%{app_id}.Screen.desktop %{buildroot}%{_datadir}/applications/%{app_id}.Screen.desktop
 install -Dpm0644 data/icons/scalable/apps/%{app_id}.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/%{app_id}.svg
 install -Dpm0644 data/%{app_id}.png %{buildroot}%{_datadir}/icons/hicolor/128x128/apps/%{app_id}.png
 install -Dpm0644 packaging/santool.1 %{buildroot}%{_mandir}/man1/santool.1
@@ -56,7 +61,8 @@ install -Dpm0644 packaging/santool.1 %{buildroot}%{_mandir}/man1/santool.1
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{app_id}.desktop
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{app_id}.Viewer.desktop
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{app_id}.Color.desktop
-desktop-file-validate %{buildroot}%{_datadir}/applications/%{app_id}.Color.Preview.desktop
+desktop-file-validate %{buildroot}%{_datadir}/applications/%{app_id}.Extract.desktop
+desktop-file-validate %{buildroot}%{_datadir}/applications/%{app_id}.Screen.desktop
 # The examples are development aids and are left out.
 %cargo_test -- --lib --bins --tests
 
@@ -64,11 +70,12 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{app_id}.Color.Previ
 %license LICENSE THIRD-PARTY-LICENSES.txt
 %doc README.md
 %{_bindir}/santool
-%{_libexecdir}/santool-color
+%{_libexecdir}/santool-screen
 %{_datadir}/applications/%{app_id}.desktop
 %{_datadir}/applications/%{app_id}.Viewer.desktop
 %{_datadir}/applications/%{app_id}.Color.desktop
-%{_datadir}/applications/%{app_id}.Color.Preview.desktop
+%{_datadir}/applications/%{app_id}.Extract.desktop
+%{_datadir}/applications/%{app_id}.Screen.desktop
 %{_datadir}/icons/hicolor/scalable/apps/%{app_id}.svg
 %{_datadir}/icons/hicolor/128x128/apps/%{app_id}.png
 %{_mandir}/man1/santool.1*

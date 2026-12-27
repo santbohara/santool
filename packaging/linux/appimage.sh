@@ -34,10 +34,11 @@ lib="$app/usr/lib"
 system=/usr/lib/x86_64-linux-gnu
 mkdir -p "$lib" "$app/usr/share/doc"
 install -Dm755 "$binary" "$app/usr/bin/santool"
-install -Dm755 "$(dirname "$binary")/santool-color" "$app/usr/libexec/santool-color"
+install -Dm755 "$(dirname "$binary")/santool-screen" "$app/usr/libexec/santool-screen"
 install -Dm644 "$root/data/local.Santool.desktop" "$app/usr/share/applications/local.Santool.desktop"
 install -Dm644 "$root/data/local.Santool.Viewer.desktop" "$app/usr/share/applications/local.Santool.Viewer.desktop"
 install -Dm644 "$root/data/local.Santool.Color.desktop" "$app/usr/share/applications/local.Santool.Color.desktop"
+install -Dm644 "$root/data/local.Santool.Extract.desktop" "$app/usr/share/applications/local.Santool.Extract.desktop"
 install -Dm644 "$root/data/icons/scalable/apps/local.Santool.svg" "$app/usr/share/icons/hicolor/scalable/apps/local.Santool.svg"
 install -Dm644 "$root/target/THIRD-PARTY-LICENSES.txt" "$app/usr/share/doc/santool/THIRD-PARTY-LICENSES.txt"
 cp "$root/data/local.Santool.desktop" "$app/"
@@ -55,7 +56,7 @@ cp "$loaders"/2.10.0/loaders/*.so "$lib/"
 # the system: the C library, graphics drivers, X11 and Wayland, and fonts.
 # (After https://github.com/AppImage/pkg2appimage/blob/master/excludelist)
 skip='^(ld-linux-x86-64|linux-vdso|libc|libm|libdl|libpthread|librt|libresolv|libstdc\+\+|libgcc_s|libGL|libEGL|libGLX|libGLdispatch|libOpenGL|libdrm|libgbm|libX11|libX11-xcb|libxcb|libwayland-client|libfontconfig|libfreetype|libharfbuzz|libfribidi|libexpat|libz|libuuid)\.so'
-ldd "$binary" "$app/usr/libexec/santool-color" "$lib"/*.so | awk '/=> \// { print $3 }' | sort -u | while read -r file; do
+ldd "$binary" "$app/usr/libexec/santool-screen" "$lib"/*.so | awk '/=> \// { print $3 }' | sort -u | while read -r file; do
   if ! basename "$file" | grep -qE "$skip"; then
     cp -L "$file" "$lib/"
     # The licence of each library travels with it.

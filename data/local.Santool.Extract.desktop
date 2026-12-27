@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Santool Text Extractor
+GenericName=Text Extractor
+Comment=Copy the text in a part of the screen
+Exec=santool extract --delay 400
+Icon=local.Santool
+Terminal=false
+StartupNotify=false
+Categories=Utility;
+Keywords=text;ocr;extract;recognition;read;screen;copy;nepali;

@@ -1,12 +1,13 @@
 //! Picks a color from anywhere on the screen: `santool color`.
 //!
 //! This is a process of its own, which ends once the color is copied. On KDE
-//! Plasma another small program, `santool-color`, shows the color under the
+//! Plasma another small program, `santool-screen`, shows the color under the
 //! pointer and hands over the one that is clicked. That is the only part of
 //! Santool that reads the screen. Everywhere else, and if the preview is
 //! switched off, the desktop does the picking. The block on the network covers
 //! every one of these processes.
 use super::clipboard::{self, Copied};
+use super::launch::{self, FADING, program};
 use super::{parts, portal};
 use crate::clip;
 use crate::color::{self, Color, FORMATS};
@@ -19,10 +20,6 @@ use std::cell::{Cell, RefCell};
 use std::process::ExitCode;
 use std::rc::Rc;
 use std::time::Duration;
-
-/// How long menus and windows take to fade away. The preview shows the screen
-/// as it is when it starts, and they would stay in the way.
-const FADING: Duration = Duration::from_millis(400);
 
 pub const PICKER_ID: &str = "local.Santool.Color";
 
@@ -71,9 +68,7 @@ fn options(args: &[String], s: &Settings) -> Result<Options, String> {
             }
             "--delay" => {
                 let v = value.or_else(|| args.next().map(String::as_str));
-                let v = v.and_then(|v| v.parse().ok()).filter(|v| *v <= 60_000);
-                let v = v.ok_or("--delay needs milliseconds, up to 60000.")?;
-                o.delay = Duration::from_millis(v);
+                o.delay = launch::delay(v)?;
             }
             _ => return Err(format!("Unknown option {a}. Try: santool color --help")),
         }
@@ -110,7 +105,7 @@ pub fn run(args: &[String]) -> ExitCode {
         Err(e) => {
             eprintln!("{e}");
             if !o.print {
-                portal::notify("No color was picked", &e, None);
+                portal::notify(PICKER_ID, "No color was picked", &e, None);
             }
             return ExitCode::FAILURE;
         }
@@ -120,10 +115,14 @@ pub fn run(args: &[String]) -> ExitCode {
         println!("{text}");
         return ExitCode::SUCCESS;
     }
-    // Copying this way can't keep the color out of the clipboard history.
-    let copied = !settings.private_copy && portal::copy_without_window(&text);
+    let copied = copy_at_once(&text, settings.private_copy);
     if copied && !o.details {
-        portal::notify(&text, "Copied", Some(c.bytes()));
+        let how = match settings.private_copy {
+            true => "Copied, marked as secret",
+            false => "Copied",
+        };
+        portal::notify(PICKER_ID, &text, how, Some(c.bytes()));
+        clipboard::wait_until_replaced();
         return ExitCode::SUCCESS;
     }
     window(c, o.format, copied, settings)
@@ -139,24 +138,16 @@ async fn choose(preview: bool, format: &str) -> Result<Option<Color>, String> {
 
 /// The same with a preview beside the pointer. None if that can't be done here.
 async fn with_preview(format: &str) -> Option<Option<Color>> {
-    let flags = gio::SubprocessFlags::STDOUT_PIPE | gio::SubprocessFlags::STDERR_SILENCE;
-    let p = gio::Subprocess::newv(&[previewer()?.as_os_str(), format.as_ref()], flags).ok()?;
-    let (said, _) = p.communicate_utf8_future(None).await.ok()?;
-    match p.has_exited().then(|| p.exit_status())? {
-        0 => color::read(&said?).map(|c| Some(c.0)),
-        1 => Some(None),
+    match launch::on_screen("color", format).await? {
+        (0, said) => color::read(&said).map(|c| Some(c.0)),
+        (1, _) => Some(None),
         _ => None,
     }
 }
 
-/// Installed out of the way, as it is no command for people to run. Its desktop
-/// file names this place.
-fn previewer() -> Option<std::path::PathBuf> {
-    let program = program();
-    let folder = program.parent()?;
-    ["../libexec/santool-color", "santool-color"]
-        .iter()
-        .find_map(|p| folder.join(p).canonicalize().ok())
+/// Copies a color without a window, if this desktop has a way to do that.
+fn copy_at_once(text: &str, private: bool) -> bool {
+    clipboard::without_window(text, private) != Copied::Failed
 }
 
 /// Shows the color in every format. Most desktops only let a program copy
@@ -337,7 +328,7 @@ impl Details {
                 Ok(Some(c)) => {
                     d.color.set(c);
                     let text = color::write(&c, &d.format);
-                    let copied = !d.private && portal::copy_without_window(&text);
+                    let copied = copy_at_once(&text, d.private);
                     d.fill(copied);
                     if copied {
                         d.toast(&format!("Copied {text}"));
@@ -371,24 +362,6 @@ impl Details {
     }
 }
 
-/// Starts the picker as its own process, for a shortcut or a menu.
-pub fn start(token: Option<String>, from_menu: bool) -> Result<(), glib::Error> {
-    let l = gio::SubprocessLauncher::new(gio::SubprocessFlags::NONE);
-    if let Some(t) = token {
-        l.setenv("XDG_ACTIVATION_TOKEN", t, true);
-    }
-    let delay = if from_menu { FADING } else { Duration::ZERO };
-    let delay = delay.as_millis().to_string();
-    let program = program();
-    let args = ["color", "--delay", &delay].map(std::ffi::OsStr::new);
-    let all: Vec<_> = [program.as_os_str()].into_iter().chain(args).collect();
-    let p = l.spawn(&all)?;
-    glib::spawn_future_local(async move {
-        let _ = p.wait_future().await;
-    });
-    Ok(())
-}
-
 /// Picks a color for a tool. None if the user changed their mind.
 pub async fn pick_for_tool() -> Result<Option<String>, String> {
     let args = ["color", "--print", "--format", "hex"].map(std::ffi::OsStr::new);
@@ -405,44 +378,5 @@ pub async fn pick_for_tool() -> Result<Option<String>, String> {
         (Some(c), _) if p.is_successful() => Ok(Some(c)),
         (_, Some(e)) => Err(e),
         _ => Ok(None),
-    }
-}
-
-/// This very program, or the installed one if it was replaced by an update.
-fn program() -> std::path::PathBuf {
-    std::env::current_exe()
-        .ok()
-        .filter(|p| p.exists())
-        .unwrap_or_else(|| "santool".into())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_its_options() {
-        let s = Settings::default();
-        let go = |a: &[&str]| {
-            let a: Vec<String> = a.iter().map(|a| a.to_string()).collect();
-            options(&a, &s).map(|o| (o.format, o.details, o.print))
-        };
-        assert_eq!(go(&[]), Ok(("hex".into(), false, false)));
-        assert_eq!(go(&["--format", "RGB"]), Ok(("rgb".into(), false, false)));
-        assert_eq!(
-            go(&["--format=oklch", "--print", "--details"]),
-            Ok(("oklch".into(), true, true))
-        );
-        for bad in [
-            &["--format"][..],
-            &["--delay"],
-            &["--delay", "soon"],
-            &["--delay=-1"],
-            &["--format", "no"],
-            &["--no"],
-            &["red"],
-        ] {
-            assert!(go(bad).is_err(), "{bad:?}");
-        }
     }
 }

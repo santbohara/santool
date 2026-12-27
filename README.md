@@ -58,16 +58,42 @@ Other desktops use their own picker, and one that has none for other programs ca
 be used. Most of them only let a window copy something after a key or a click, so
 there a small window opens where you press Enter.
 
+## Copying text from the screen
+
+`santool extract` copies text that can't be selected: in a picture, a video, a scanned
+document or an error message. Draw a box around it, and the text is copied when you let
+go. Esc or a right click cancels. It reads English and Nepali, also mixed in one line.
+
+<p align="center"><img src="docs/screenshots/extract.png" width="680" alt="A box drawn around three lines of English and Nepali text; the rest of the screen is darker"></p>
+
+To start it with a key, turn on *Shortcut to copy text* in Preferences; it works while
+Santool is in the tray. It is also in the tray menu, and in the application menu as
+**Santool Text Extractor**. This works on KDE Plasma only, so far.
+
+The reading is done by [Tesseract](https://github.com/tesseract-ocr/tesseract), on this
+computer. The packages for Fedora, Ubuntu and Debian bring it along with both
+languages, unless your system skips recommended packages. More languages can be
+installed, and are then listed in Preferences.
+
+| | Fedora | Ubuntu, Debian |
+| --- | --- | --- |
+| English | `tesseract-langpack-eng` | `tesseract-ocr` |
+| Nepali | `tesseract-langpack-nep` | `tesseract-ocr-nep` |
+
+Ordinary text is read well. Check code before you use it: `|` or `a` may come out as
+another character, and the spaces at the start of a line are lost.
+
 ## Privacy
 
 - **No network.** At startup the program has the kernel refuse it every internet
   socket, using a seccomp filter ([src/isolation.rs](src/isolation.rs)). If that
   fails, it doesn't start.
-- **The screen is only read to pick a color.** On KDE Plasma a separate program,
-  `santool-color`, takes a picture of the screen when you start picking, keeps it in
-  memory until you click, and hands over one color ([src/preview.rs](src/preview.rs)).
-  Turn off *Show the color while picking* and nothing reads the screen: the desktop
-  picks, and gives Santool the color.
+- **The screen is only read when you ask for it**, to pick a color or to copy text. On
+  KDE Plasma a separate program, `santool-screen`, takes a picture of the screen when
+  you start, and keeps it in memory until you have chosen. All it hands over is one
+  color, or the text in the box ([src/screen/](src/screen/mod.rs)). Tesseract runs
+  inside it, so it has no network either. For colors you can turn off *Show the color
+  while picking*: then the desktop picks, and nothing here reads the screen.
 - **Nothing saved.** Only preferences are stored, in `~/.config/santool/settings.json`.
 - **No plugins, accounts, telemetry or update checks.**
 
@@ -107,6 +133,7 @@ santool hash --expected 9f86d0... image.iso
 santool nepali-date
 santool view README.md
 santool color --format rgb
+santool extract --print
 santool palette '#1b8ac4' --export css-variables
 santool --help
 ```
