@@ -108,17 +108,34 @@ unsafe fn find<F>(library: *mut c_void, name: &CStr) -> Option<F> {
 }
 
 impl Library {
-    fn load() -> Option<Self> {
+    /// The error is why it can't be used, or None if it isn't there at all.
+    fn load() -> Result<Self, Option<String>> {
         // Fedora puts the second number of the version in the name too.
         let more = (0..20).rev().map(|n| format!("libtesseract.so.5.{n}"));
-        let handle = std::iter::once("libtesseract.so.5".to_string())
-            .chain(more)
-            .find_map(|name| {
-                let name = CString::new(name).ok()?;
-                // SAFETY: the name is a valid string. The library stays loaded.
-                let h = unsafe { libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
-                (!h.is_null()).then_some(h)
-            })?;
+        let mut why = None;
+        for name in std::iter::once("libtesseract.so.5".to_string()).chain(more) {
+            let Ok(c_name) = CString::new(name.as_str()) else {
+                continue;
+            };
+            // SAFETY: the name is a valid string. The library stays loaded.
+            let h = unsafe { libc::dlopen(c_name.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
+            if !h.is_null() {
+                return Self::find(h).ok_or(Some("it is a different version".into()));
+            }
+            // SAFETY: the message is a string that stays until the next call.
+            let said = unsafe { libc::dlerror() };
+            if !said.is_null() {
+                let said = unsafe { CStr::from_ptr(said) }.to_string_lossy();
+                // Its own name in front means that this file doesn't exist.
+                if !said.starts_with(&format!("{name}: cannot open")) {
+                    why = Some(said.into_owned());
+                }
+            }
+        }
+        Err(why)
+    }
+
+    fn find(handle: *mut c_void) -> Option<Self> {
         // SAFETY: the types above are those of Tesseract's capi.h.
         unsafe {
             Some(Library {
@@ -151,12 +168,13 @@ impl Reader {
         if use_these.is_empty() {
             use_these.extend(installed.iter().map(String::as_str).filter(|l| *l == "eng"));
         }
-        let (Some(folder), Some(library)) = (folder(), Library::load()) else {
+        let Some(folder) = folder().filter(|_| !use_these.is_empty()) else {
             return Err(MISSING.into());
         };
-        if use_these.is_empty() {
-            return Err(MISSING.into());
-        }
+        let library = Library::load().map_err(|why| match why {
+            Some(why) => format!("Tesseract is installed, but doesn't work with Santool: {why}"),
+            None => MISSING.into(),
+        })?;
         let text = |s: &str| CString::new(s).map_err(|e| e.to_string());
         let (folder, names) = (
             text(&folder.to_string_lossy())?,

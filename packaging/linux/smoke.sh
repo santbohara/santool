@@ -113,7 +113,8 @@ grep 'needs Tesseract' /tmp/text.log
 # With it, only the desktop is missing. For the AppImage this also shows that the
 # system's Tesseract works together with the libraries in there.
 if [ "$3" != rpm ]; then
-  apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-nep > /dev/null
+  # Every KDE desktop has Cairo.
+  apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-nep libcairo2 > /dev/null
   "$1" extract --help | grep 'Installed languages: eng, nep'
   if "$1" extract --print 2> /tmp/text.log; then exit 1; fi
   cat /tmp/text.log

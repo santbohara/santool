@@ -80,6 +80,8 @@ if [ -d /usr/share/gtksourceview-5 ]; then cp -r /usr/share/gtksourceview-5 "$ap
 cat > "$app/AppRun" <<'RUN'
 #!/bin/sh
 here=$(dirname "$(readlink -f "$0")")
+# For programs of the system that don't work with the older libraries in here.
+export SANTOOL_SYSTEM_LIBRARIES="${LD_LIBRARY_PATH-}"
 export LD_LIBRARY_PATH="$here/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export XDG_DATA_DIRS="$here/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export GSETTINGS_SCHEMA_DIR="$here/usr/share/glib-2.0/schemas"

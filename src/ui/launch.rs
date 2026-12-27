@@ -48,8 +48,33 @@ pub fn delay(v: Option<&str>) -> Result<Duration, String> {
 pub async fn on_screen(what: &str, option: &str) -> Option<(i32, String)> {
     let program = screen_program()?;
     let all = [program.as_os_str(), what.as_ref(), option.as_ref()];
+    if let Some(path) = std::env::var_os(SYSTEM_LIBRARIES).filter(|_| what == "text") {
+        let l = launcher();
+        match path.is_empty() {
+            true => l.unsetenv("LD_LIBRARY_PATH"),
+            false => l.setenv("LD_LIBRARY_PATH", path, true),
+        }
+        // Something it needs is missing in the system if it couldn't start.
+        const NOT_STARTED: i32 = 127;
+        match answer(&l, &all).await {
+            Some((NOT_STARTED, _)) | None => {}
+            said => return said,
+        }
+    }
+    answer(&launcher(), &all).await
+}
+
+/// Set by the AppImage to what the path for libraries was before it added its
+/// own. Those are older, and the system's Tesseract may not work with them.
+const SYSTEM_LIBRARIES: &str = "SANTOOL_SYSTEM_LIBRARIES";
+
+fn launcher() -> gio::SubprocessLauncher {
     let flags = gio::SubprocessFlags::STDOUT_PIPE | gio::SubprocessFlags::STDERR_SILENCE;
-    let p = gio::Subprocess::newv(&all, flags).ok()?;
+    gio::SubprocessLauncher::new(flags)
+}
+
+async fn answer(l: &gio::SubprocessLauncher, all: &[&OsStr]) -> Option<(i32, String)> {
+    let p = l.spawn(all).ok()?;
     let (said, _) = p.communicate_utf8_future(None).await.ok()?;
     let code = p.has_exited().then(|| p.exit_status())?;
     let said = said.map(|s| s.trim_end().to_string());
