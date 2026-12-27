@@ -1,6 +1,8 @@
 //! The window.
 mod doc;
 mod page;
+mod parts;
+pub mod picker;
 mod portal;
 mod shortcut;
 mod style;
@@ -8,6 +10,7 @@ mod tray;
 pub mod viewer;
 mod wrap;
 
+use crate::color::FORMATS;
 use crate::settings::{self, Settings};
 use crate::tool::Tool;
 use crate::{APP_ID, APP_NAME, detect, tools};
@@ -30,6 +33,8 @@ pub enum Start {
 pub enum Msg {
     Toggle(Option<String>),
     Show(Option<String>),
+    /// Lets the user pick a color from the screen; true if a menu is just closing.
+    Pick(Option<String>, bool),
     Clear,
     Quit,
     TrayReady(bool),
@@ -60,7 +65,9 @@ pub struct App {
     /// Whether there is a tray icon; None while the desktop is still answering.
     tray: Cell<Option<bool>>,
     tx: async_channel::Sender<Msg>,
-    shortcut: RefCell<Option<glib::JoinHandle<()>>>,
+    shortcuts: RefCell<Option<shortcut::Bound>>,
+    /// Counts changes to the shortcuts; an answer to an earlier one is dropped.
+    asked: Cell<u64>,
 }
 
 /// Loads the styling, for a window that is shown without `App`.
@@ -124,6 +131,20 @@ fn action(app: &adw::Application, name: &str, keys: &[&str], f: impl Fn() + 'sta
     a.connect_activate(move |_, _| f());
     app.add_action(&a);
     app.set_accels_for_action(&format!("app.{name}"), keys);
+}
+
+/// Copies text, and keeps it out of the clipboard history if it is `hidden`.
+fn put(c: &gdk::Clipboard, t: &str, hidden: bool) -> Result<(), glib::BoolError> {
+    let text = gdk::ContentProvider::for_value(&t.to_value());
+    if !hidden {
+        return c.set_content(Some(&text));
+    }
+    // The marker password managers use, which KDE's clipboard history respects.
+    let mark = gdk::ContentProvider::for_bytes(
+        "x-kde-passwordManagerHint",
+        &glib::Bytes::from_static(b"secret"),
+    );
+    c.set_content(Some(&gdk::ContentProvider::new_union(&[text, mark])))
 }
 
 /// Keeps a sidebar that was hidden from coming back when the window gets wider,
@@ -258,7 +279,8 @@ impl App {
             narrow: Cell::new(false),
             tray: Cell::new(Some(false)),
             tx,
-            shortcut: Default::default(),
+            shortcuts: Default::default(),
+            asked: Default::default(),
         });
         let w = Rc::downgrade(&ui);
         side_button.connect_clicked(move |_| {
@@ -473,6 +495,7 @@ impl App {
                 match m {
                     Msg::Toggle(t) => u.toggle(t),
                     Msg::Show(t) => u.show(t),
+                    Msg::Pick(t, menu) => u.pick_color(t, menu),
                     Msg::Clear => u.clear(),
                     Msg::Quit => u.app.quit(),
                     Msg::TrayReady(on) => {
@@ -516,20 +539,43 @@ impl App {
             std::mem::forget(h);
             drop(u);
         });
-        if self.settings.borrow().global_shortcut {
-            self.bind_shortcut(false)
+        let s = self.settings.borrow();
+        if s.global_shortcut || s.color_shortcut {
+            self.bind_shortcuts(None)
         }
     }
 
-    fn bind_shortcut(self: &Rc<Self>, tell: bool) {
-        let u = self.clone();
+    /// Asks the desktop for the shortcuts that are switched on. `tell` is the
+    /// one that was switched on just now, if any.
+    fn bind_shortcuts(self: &Rc<Self>, tell: Option<&'static str>) {
+        let (u, turn) = (self.clone(), self.asked.get() + 1);
+        self.asked.set(turn);
         glib::spawn_future_local(async move {
-            match shortcut::bind(u.tx.clone()).await {
-                Ok((keys, task)) => {
-                    if let Some(old) = u.shortcut.replace(Some(task)) {
-                        old.abort()
-                    }
-                    if tell {
+            // The old ones go first: two of the same would both answer to a key.
+            let old = u.shortcuts.take();
+            if let Some(old) = old {
+                old.close().await
+            }
+            let (toggle, pick) = {
+                let s = u.settings.borrow();
+                (s.global_shortcut, s.color_shortcut)
+            };
+            if u.asked.get() != turn || !(toggle || pick) {
+                return;
+            }
+            let got = shortcut::bind(u.tx.clone(), toggle, pick).await;
+            if u.asked.get() != turn {
+                if let Ok(b) = got {
+                    b.close().await
+                }
+                return;
+            }
+            match (got, tell) {
+                (Ok(b), tell) => {
+                    let keys = tell.and_then(|t| b.keys.iter().find(|k| k.0 == t));
+                    let keys = keys.map(|k| k.1.clone()).unwrap_or_default();
+                    u.shortcuts.replace(Some(b));
+                    if tell.is_some() {
                         u.toast(&if keys.is_empty() {
                             "Choose the keys in your system's shortcut settings".into()
                         } else {
@@ -537,10 +583,16 @@ impl App {
                         })
                     }
                 }
-                Err(_) if tell => u.toast("The desktop didn't allow a shortcut"),
-                Err(_) => {}
+                (Err(_), Some(_)) => u.toast("The desktop didn't allow a shortcut"),
+                (Err(_), None) => {}
             }
         });
+    }
+
+    fn pick_color(&self, token: Option<String>, from_menu: bool) {
+        if let Err(e) = picker::start(token, from_menu) {
+            self.toast(&format!("Couldn't start the color picker: {e}"))
+        }
     }
 
     fn set_narrow(&self, on: bool) {
@@ -775,19 +827,8 @@ impl App {
     }
 
     pub fn copy(&self, t: &str, secret: bool) {
-        let text = gdk::ContentProvider::for_value(&t.to_value());
         let hidden = secret || self.settings.borrow().private_copy;
-        let c = if hidden {
-            // The marker password managers use, which KDE's clipboard history respects.
-            let mark = gdk::ContentProvider::for_bytes(
-                "x-kde-passwordManagerHint",
-                &glib::Bytes::from_static(b"secret"),
-            );
-            gdk::ContentProvider::new_union(&[text, mark])
-        } else {
-            text
-        };
-        match self.window.clipboard().set_content(Some(&c)) {
+        match put(&self.window.clipboard(), t, hidden) {
             Ok(()) => self.toast(if hidden {
                 "Copied, hidden from clipboard history"
             } else {
@@ -878,7 +919,7 @@ impl App {
         let g = adw::PreferencesGroup::builder().title("Window").build();
         g.add(&combo(
             "Theme",
-            "Light and Dark replace the colours of a personal GTK theme",
+            "Light and Dark replace the colors of a personal GTK theme",
             &["Follow system", "Light", "Dark"],
             match s.theme.as_str() {
                 "light" => 1,
@@ -921,11 +962,46 @@ impl App {
             s.global_shortcut,
             Box::new(|u, on| {
                 u.change(|s| s.global_shortcut = on);
-                if on {
-                    u.bind_shortcut(true)
-                } else if let Some(t) = u.shortcut.take() {
-                    t.abort()
+                u.bind_shortcuts(on.then_some(shortcut::TOGGLE))
+            }),
+        ));
+        page.add(&g);
+        let g = adw::PreferencesGroup::builder()
+            .title("Color picker")
+            .description("Copies the color of any point on the screen. Start it with a shortcut, from the tray icon, or with “santool color”.")
+            .build();
+        let names: Vec<_> = FORMATS.iter().map(|f| f.1).collect();
+        let at = FORMATS.iter().position(|f| f.0 == s.color_format);
+        g.add(&combo(
+            "Copy as",
+            "",
+            &names,
+            at.unwrap_or(0) as u32,
+            Box::new(|u, n| {
+                if let Some(f) = FORMATS.get(n as usize) {
+                    u.change(|s| s.color_format = f.0.into())
                 }
+            }),
+        ));
+        g.add(&switch(
+            "Show the color while picking",
+            "On KDE Plasma. A separate program reads the screen while you pick, and keeps no picture. Off uses the desktop's own picker",
+            s.color_preview,
+            Box::new(|u, on| u.change(|s| s.color_preview = on)),
+        ));
+        g.add(&switch(
+            "Show every format afterwards",
+            "Opens a small window with the color",
+            s.color_details,
+            Box::new(|u, on| u.change(|s| s.color_details = on)),
+        ));
+        g.add(&switch(
+            "Shortcut to pick a color",
+            "Works while Santool is in the tray. Your desktop asks which keys to use",
+            s.color_shortcut,
+            Box::new(|u, on| {
+                u.change(|s| s.color_shortcut = on);
+                u.bind_shortcuts(on.then_some(shortcut::PICK))
             }),
         ));
         page.add(&g);

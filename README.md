@@ -16,6 +16,7 @@
 | Encode and decode | Base64 text and images, URL, HTML entities, GZip, JWT, certificates, QR codes |
 | Format | JSON, SQL, XML |
 | Generate | UUID, password, hash and checksum |
+| Color | converter, palettes, contrast, colors of a picture |
 | Text and test | regex, JSONPath, compare text, compare lists, escape, case and lines, XML validator, Markdown preview |
 | Nepal and everyday | Nepali (BS) and English dates, land area, units, calculator |
 
@@ -38,11 +39,35 @@ is shown in its folder rather than opened.
 The viewer is a process of its own, so a document from someone else never shares
 memory with the passwords or tokens you enter into the tools.
 
+## Picking colors
+
+`santool color` lets you click on any point of the screen and copies its color.
+To start it with a key, turn on *Shortcut to pick a color* in Preferences; it works
+while Santool is in the tray. It is also in the tray menu, and in the application menu
+as **Santool Color Picker**, which your desktop's own shortcut settings can start
+even when Santool isn't running.
+
+<p align="center"><img src="docs/screenshots/picker.png" width="680" alt="The color picker over a palette: a pipette, and beside it a box with the color, its HEX code and its name"></p>
+
+On KDE Plasma, a box beside the pointer shows the color under it while you move. The
+mouse wheel enlarges the pixels around the pointer, Enter picks like a click does, and
+Esc or a right click cancels. Preferences sets the format, HEX to begin with, and
+whether to show the color in every format afterwards.
+
+Other desktops use their own picker, and one that has none for other programs can't
+be used. Most of them only let a window copy something after a key or a click, so
+there a small window opens where you press Enter.
+
 ## Privacy
 
 - **No network.** At startup the program has the kernel refuse it every internet
   socket, using a seccomp filter ([src/isolation.rs](src/isolation.rs)). If that
   fails, it doesn't start.
+- **The screen is only read to pick a color.** On KDE Plasma a separate program,
+  `santool-color`, takes a picture of the screen when you start picking, keeps it in
+  memory until you click, and hands over one color ([src/preview.rs](src/preview.rs)).
+  Turn off *Show the color while picking* and nothing reads the screen: the desktop
+  picks, and gives Santool the color.
 - **Nothing saved.** Only preferences are stored, in `~/.config/santool/settings.json`.
 - **No plugins, accounts, telemetry or update checks.**
 
@@ -71,6 +96,8 @@ cat data.json | santool json
 santool hash --expected 9f86d0... image.iso
 santool nepali-date
 santool view README.md
+santool color --format rgb
+santool palette '#1b8ac4' --export css-variables
 santool --help
 ```
 

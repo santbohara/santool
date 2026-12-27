@@ -7,12 +7,15 @@
 <file>icons/scalable/actions/st-base64-symbolic.svg</file>
 <file>icons/scalable/actions/st-calculator-symbolic.svg</file>
 <file>icons/scalable/actions/st-certificate-symbolic.svg</file>
+<file>icons/scalable/actions/st-color-convert-symbolic.svg</file>
+<file>icons/scalable/actions/st-contrast-symbolic.svg</file>
 <file>icons/scalable/actions/st-cron-symbolic.svg</file>
 <file>icons/scalable/actions/st-diff-symbolic.svg</file>
 <file>icons/scalable/actions/st-escape-symbolic.svg</file>
 <file>icons/scalable/actions/st-gzip-symbolic.svg</file>
 <file>icons/scalable/actions/st-hash-symbolic.svg</file>
 <file>icons/scalable/actions/st-html-symbolic.svg</file>
+<file>icons/scalable/actions/st-image-palette-symbolic.svg</file>
 <file>icons/scalable/actions/st-json-csv-symbolic.svg</file>
 <file>icons/scalable/actions/st-json-symbolic.svg</file>
 <file>icons/scalable/actions/st-json-yaml-symbolic.svg</file>
@@ -23,7 +26,9 @@
 <file>icons/scalable/actions/st-markdown-symbolic.svg</file>
 <file>icons/scalable/actions/st-nepali-date-symbolic.svg</file>
 <file>icons/scalable/actions/st-number-base-symbolic.svg</file>
+<file>icons/scalable/actions/st-palette-symbolic.svg</file>
 <file>icons/scalable/actions/st-password-symbolic.svg</file>
+<file>icons/scalable/actions/st-pick-symbolic.svg</file>
 <file>icons/scalable/actions/st-qr-symbolic.svg</file>
 <file>icons/scalable/actions/st-regex-symbolic.svg</file>
 <file>icons/scalable/actions/st-sidebar-symbolic.svg</file>

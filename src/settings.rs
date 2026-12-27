@@ -13,6 +13,13 @@ pub struct Settings {
     pub detect_clipboard: bool,
     pub private_copy: bool,
     pub global_shortcut: bool,
+    /// How a picked color is written: a name from `color::FORMATS`.
+    pub color_format: String,
+    /// Whether to show the color under the pointer, where the desktop allows it.
+    pub color_preview: bool,
+    /// Whether to show a picked color in every format, and not only copy it.
+    pub color_details: bool,
+    pub color_shortcut: bool,
     pub favourites: Vec<String>,
     pub wrap: bool,
     /// Whether the list of tools is shown, when the window is wide enough for it.
@@ -29,6 +36,10 @@ impl Default for Settings {
             detect_clipboard: true,
             private_copy: false,
             global_shortcut: false,
+            color_format: "hex".into(),
+            color_preview: true,
+            color_details: false,
+            color_shortcut: false,
             favourites: vec![],
             wrap: true,
             sidebar: true,

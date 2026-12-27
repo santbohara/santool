@@ -1,4 +1,5 @@
 use crate::tool::*;
+pub mod color;
 pub mod convert;
 pub mod encode;
 pub mod everyday;
@@ -12,6 +13,7 @@ pub const GROUPS: &[&str] = &[
     "Encode & decode",
     "Format",
     "Generate",
+    "Color",
     "Text & test",
     "Nepal & everyday",
 ];
@@ -22,6 +24,7 @@ pub fn all() -> impl Iterator<Item = &'static Tool> {
         encode::TOOLS,
         format::TOOLS,
         generate::TOOLS,
+        color::TOOLS,
         text::TOOLS,
         everyday::TOOLS,
     ]
@@ -38,6 +41,7 @@ pub(crate) const fn input(label: &'static str, lang: &'static str) -> Field {
         label,
         lang,
         file: true,
+        color: false,
     }
 }
 pub(crate) const fn choice(

@@ -49,6 +49,8 @@ pub struct Field {
     pub lang: &'static str,
     /// Whether a file can be given instead of text.
     pub file: bool,
+    /// Whether this is a color, which can also be picked from the screen.
+    pub color: bool,
 }
 
 pub struct Tool {
@@ -184,12 +186,25 @@ pub struct Image {
     pub width: Option<u32>,
 }
 
+/// A color to look at. Clicking it copies `value`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Swatch {
+    /// Red, green, blue and opacity.
+    pub color: [u8; 4],
+    /// The color of the text on it.
+    pub ink: [u8; 4],
+    pub title: String,
+    pub value: String,
+}
+
 #[derive(Default, Debug)]
 pub struct Output {
     pub text: String,
     pub lang: &'static str,
     /// Label and value pairs, each of which can be copied on its own.
     pub rows: Vec<(String, String)>,
+    /// Shown above everything else. What they say is also in the rows or the text.
+    pub swatches: Vec<Swatch>,
     /// PNG, JPEG, WebP, GIF or BMP bytes to show.
     pub image: Option<Vec<u8>>,
     /// A rendered document, used by the Markdown preview.

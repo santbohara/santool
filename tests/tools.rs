@@ -56,7 +56,7 @@ fn registry_is_consistent() {
     for t in tools::all() {
         assert!(ids.insert(t.id), "duplicate {}", t.id);
         assert!(tools::GROUPS.contains(&t.group));
-        assert!(!["gui", "help", "toggle"].contains(&t.id));
+        assert!(!["gui", "help", "toggle", "view", "color"].contains(&t.id));
         assert!(cli::tool_help(t).contains(t.name));
         // No tool may crash on empty or strange input, whatever its options.
         for s in [

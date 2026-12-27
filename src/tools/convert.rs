@@ -54,6 +54,7 @@ pub const TOOLS: &[Tool] = &[
             label: "Timestamp or date",
             lang: "",
             file: false,
+            color: false,
         }],
         opts: &[entry(
             "zone",
@@ -75,6 +76,7 @@ pub const TOOLS: &[Tool] = &[
             label: "Number",
             lang: "",
             file: false,
+            color: false,
         }],
         opts: &[
             choice(
@@ -98,6 +100,7 @@ pub const TOOLS: &[Tool] = &[
             label: "Cron expression",
             lang: "",
             file: false,
+            color: false,
         }],
         opts: &[
             number("count", "Upcoming runs", 10, 1, 100),

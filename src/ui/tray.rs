@@ -66,6 +66,9 @@ impl ksni::Tray for Tray {
             item("Open Santool", || {
                 Msg::Show(ksni::current_xdg_activation_token())
             }),
+            item("Pick a color", || {
+                Msg::Pick(ksni::current_xdg_activation_token(), true)
+            }),
             item("Clear everything", || Msg::Clear),
             MenuItem::Separator,
             item("Quit", || Msg::Quit),

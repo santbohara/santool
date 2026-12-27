@@ -69,7 +69,7 @@ pub const TOOLS: &[Tool] = &[
     },
 ];
 
-fn random<const N: usize>() -> Res<[u8; N]> {
+pub(super) fn random<const N: usize>() -> Res<[u8; N]> {
     let mut b = [0; N];
     getrandom::fill(&mut b).map_err(|e| format!("The secure random source failed: {e}"))?;
     Ok(b)

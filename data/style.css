@@ -21,6 +21,7 @@
 .rows, .rows row { background: transparent; }
 .rows row:not(:last-child) { border-bottom: 1px solid alpha(currentColor, 0.08); }
 .value { font-family: "Adwaita Mono", monospace; }
+.tile { padding: 0; min-width: 0; min-height: 0; border-radius: 8px; border: 1px solid alpha(currentColor, 0.2); box-shadow: none; }
 .status { padding: 8px 12px; }
 .status.error { color: @error_color; background-color: alpha(@error_color, 0.1); }
 

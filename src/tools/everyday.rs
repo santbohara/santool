@@ -15,6 +15,7 @@ pub const TOOLS: &[Tool] = &[
             label: "Date, such as 2026-12-24",
             lang: "",
             file: false,
+            color: false,
         }],
         opts: &[choice(
             "from",
@@ -35,6 +36,7 @@ pub const TOOLS: &[Tool] = &[
             label: "Amount, such as 5-3-2-1 or 1200",
             lang: "",
             file: false,
+            color: false,
         }],
         opts: &[choice(
             "from",
@@ -62,6 +64,7 @@ pub const TOOLS: &[Tool] = &[
             label: "Amount and unit, such as 10 km, 5 tola or 72 f",
             lang: "",
             file: false,
+            color: false,
         }],
         opts: &[],
         run: units,

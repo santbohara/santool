@@ -44,6 +44,9 @@ fn main() {
             ("hash", "abc", ""),
             ("nepali-date", "", ""),
             ("land-area", "5-3-2-1", ""),
+            ("color-convert", "#1b8ac4", ""),
+            ("contrast", "#1b8ac4", "white"),
+            ("palette", "#1b8ac4", ""),
         ].into_iter().enumerate().map(|(n, x)| { let _ = n; x }) {
             ui.open(id);
             let p = ui.page().unwrap();
@@ -54,6 +57,26 @@ fn main() {
             shot(&ui.window, format!("{dir}/{n:02}-{id}.png"));
         }
         let mark = |s: &str| format!("{dir}/{s}.png");
+        let sunset = image::RgbImage::from_fn(480, 320, |x, y| {
+            let (dx, dy) = (x as f32 - 330.0, y as f32 - 150.0);
+            image::Rgb(match y {
+                _ if dx.hypot(dy) < 46.0 => [255, 214, 102],
+                0..110 => [38, 70, 126],
+                110..200 => [231, 111, 81],
+                200..240 => [244, 162, 97],
+                _ => [24, 40, 62],
+            })
+        });
+        let picture =
+            std::env::temp_dir().join(format!("santool-shots-{}.png", std::process::id()));
+        sunset.save(&picture).unwrap();
+        ui.open("image-palette");
+        ui.page()
+            .unwrap()
+            .set_file(0, gio::File::for_path(&picture));
+        nap(900).await;
+        shot(&ui.window, mark("image-palette"));
+        std::fs::remove_file(&picture).unwrap();
         ui.open("markdown");
         adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
         nap(700).await;

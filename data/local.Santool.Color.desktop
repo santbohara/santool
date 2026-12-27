@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Santool Color Picker
+GenericName=Color Picker
+Comment=Copy the color of any point on the screen
+Exec=santool color --delay 400
+Icon=local.Santool
+Terminal=false
+StartupNotify=false
+StartupWMClass=local.Santool.Color
+Categories=Utility;
+Keywords=color;colour;picker;eyedropper;hex;rgb;pixel;

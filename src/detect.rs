@@ -27,6 +27,15 @@ pub fn detect(t: &str) -> Option<&'static str> {
         return Some("gzip");
     }
     if one_line {
+        // HEX needs its #, and a short one a letter: "#123" is mostly a number of something.
+        let css = t.trim_end_matches(';');
+        let hex = css.strip_prefix('#').is_some_and(|h| {
+            matches!(h.len(), 6 | 8)
+                || (matches!(h.len(), 3 | 4) && h.contains(|c: char| c.is_ascii_alphabetic()))
+        });
+        if (hex || (css.contains('(') && css.ends_with(')'))) && crate::color::read(css).is_some() {
+            return Some("color-convert");
+        }
         let digits = t.bytes().all(|b| b.is_ascii_digit());
         if (digits && matches!(t.len(), 10 | 13))
             || (t.len() >= 19 && chrono::DateTime::parse_from_rfc3339(t).is_ok())

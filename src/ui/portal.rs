@@ -1,7 +1,9 @@
-//! Asks the desktop to open things in other programs.
+//! What the desktop does for this program: opening things in other programs,
+//! picking a color, copying and telling the user something without a window.
 //!
 //! Programs started from here would inherit the block on the network, so a
 //! browser wouldn't work. The desktop's portal starts them instead.
+use crate::color::Color;
 use gtk::{gio, glib, prelude::*};
 use std::collections::HashMap;
 use std::os::fd::OwnedFd;
@@ -74,6 +76,141 @@ pub async fn open_with(w: &impl IsA<gtk::Widget>, f: &Path) -> Result<(), glib::
 pub async fn show_in_folder(w: &impl IsA<gtk::Widget>, f: &Path) -> Result<(), glib::Error> {
     let first = glib::variant::Handle(0).to_variant();
     ask(w, "OpenDirectory", first, Some(f), false).await
+}
+
+const PORTAL: &str = "org.freedesktop.portal.Desktop";
+const REQUEST: &str = "org.freedesktop.portal.Request";
+const NO_PICKER: &str = "This desktop has no color picker that other programs can use";
+
+/// Lets the user click on any point of the screen. None if they cancelled.
+pub async fn pick_color() -> Result<Option<Color>, String> {
+    let said = |e: glib::Error| match e.kind::<gio::DBusError>() {
+        Some(
+            gio::DBusError::ServiceUnknown
+            | gio::DBusError::UnknownMethod
+            | gio::DBusError::UnknownInterface
+            | gio::DBusError::UnknownObject,
+        ) => NO_PICKER.to_string(),
+        _ => format!("The desktop's color picker failed: {}", e.message()),
+    };
+    let bus = gio::bus_get_future(gio::BusType::Session)
+        .await
+        .map_err(said)?;
+    // The answer arrives as a signal, so listen before asking.
+    let token = format!("santool{}", std::process::id());
+    let me = bus.unique_name().unwrap_or_default();
+    let me = me.trim_start_matches(':').replace('.', "_");
+    let path = format!("/org/freedesktop/portal/desktop/request/{me}/{token}");
+    let (tx, rx) = async_channel::unbounded();
+    let _listening = bus.subscribe_to_signal(
+        Some(PORTAL),
+        Some(REQUEST),
+        Some("Response"),
+        Some(&path),
+        None,
+        gio::DBusSignalFlags::NONE,
+        move |s| {
+            let _ = tx.try_send(s.parameters.clone());
+        },
+    );
+    let options = HashMap::from([("handle_token", token.to_variant())]);
+    bus.call_future(
+        Some(PORTAL),
+        "/org/freedesktop/portal/desktop",
+        "org.freedesktop.portal.Screenshot",
+        "PickColor",
+        Some(&("", options).to_variant()),
+        None,
+        gio::DBusCallFlags::NONE,
+        -1,
+    )
+    .await
+    .map_err(said)?;
+    let answer = rx.recv().await.map_err(|e| e.to_string())?;
+    let (code, results) = answer
+        .get::<(u32, HashMap<String, glib::Variant>)>()
+        .ok_or(NO_PICKER)?;
+    match (code, results.get("color").and_then(|c| c.get())) {
+        (0, Some((r, g, b))) => {
+            // The desktop calculates with fractions, but a pixel has whole steps.
+            let [r, g, b, _] = Color::new(r, g, b).bytes();
+            Ok(Some(Color::from_bytes([r, g, b])))
+        }
+        _ => Ok(None),
+    }
+}
+
+fn call(
+    name: &str,
+    path: &str,
+    interface: &str,
+    method: &str,
+    what: Option<&glib::Variant>,
+) -> Result<glib::Variant, glib::Error> {
+    gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)?.call_sync(
+        Some(name),
+        path,
+        interface,
+        method,
+        what,
+        None,
+        gio::DBusCallFlags::NO_AUTO_START,
+        1500,
+        gio::Cancellable::NONE,
+    )
+}
+
+fn klipper(method: &str, what: Option<&glib::Variant>) -> Result<glib::Variant, glib::Error> {
+    let i = "org.kde.klipper.klipper";
+    call("org.kde.klipper", "/klipper", i, method, what)
+}
+
+/// Whether what was copied stays after the program it came from has ended.
+pub fn keeps_clipboard() -> bool {
+    klipper("getClipboardContents", None).is_ok()
+}
+
+/// Copies text through KDE's clipboard, the only one that takes it from a
+/// program that has no window. False if that didn't work.
+pub fn copy_without_window(text: &str) -> bool {
+    klipper("setClipboardContents", Some(&(text,).to_variant())).is_ok()
+        && klipper("getClipboardContents", None)
+            .is_ok_and(|v| v.get::<(String,)>().is_some_and(|v| v.0 == text))
+}
+
+/// Shows a short message of the desktop, with a piece of color if there is one.
+pub fn notify(title: &str, text: &str, color: Option<[u8; 4]>) {
+    let mut hints = HashMap::from([
+        ("desktop-entry", super::picker::PICKER_ID.to_variant()),
+        ("transient", true.to_variant()),
+    ]);
+    if let Some([r, g, b, _]) = color {
+        const SIDE: i32 = 64;
+        let edge = |i: i32| i == 0 || i == SIDE - 1;
+        // A grey line around it, or white would vanish on a white message.
+        let pixels: Vec<u8> = (0..SIDE * SIDE)
+            .flat_map(|i| match edge(i % SIDE) || edge(i / SIDE) {
+                true => [128, 128, 128],
+                false => [r, g, b],
+            })
+            .collect();
+        let picture = (SIDE, SIDE, SIDE * 3, false, 8, 3, pixels);
+        hints.insert("image-data", picture.to_variant());
+    }
+    let what = (
+        crate::APP_NAME,
+        0u32,
+        crate::APP_ID,
+        title,
+        text,
+        Vec::<String>::new(),
+        hints,
+        2500,
+    );
+    let i = "org.freedesktop.Notifications";
+    let path = "/org/freedesktop/Notifications";
+    // Not being able to tell is no reason to fail: the color is copied.
+    let _ = call(i, path, i, "Notify", Some(&what.to_variant()));
 }
 
 #[cfg(test)]

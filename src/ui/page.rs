@@ -1,5 +1,6 @@
 //! One tool on screen, built from its description.
-use super::{App, doc};
+use super::parts::{self, icon_button};
+use super::{App, doc, picker};
 use crate::tool::*;
 use gtk::{gdk, gio, glib, prelude::*};
 use sourceview5::prelude::*;
@@ -31,6 +32,8 @@ pub struct Page {
     out_view: gtk::ScrolledWindow,
     rows: gtk::ListBox,
     rows_scroll: gtk::ScrolledWindow,
+    tiles: gtk::FlowBox,
+    tiles_scroll: gtk::ScrolledWindow,
     picture: gtk::Picture,
     doc: gtk::Box,
     doc_scroll: gtk::ScrolledWindow,
@@ -43,16 +46,6 @@ pub struct Page {
     timer: RefCell<Option<glib::SourceId>>,
     busy: Cell<bool>,
     again: Cell<bool>,
-}
-
-fn icon_button(icon: &str, tip: &str) -> gtk::Button {
-    let b = gtk::Button::builder()
-        .icon_name(icon)
-        .tooltip_text(tip)
-        .css_classes(["flat"])
-        .build();
-    b.update_property(&[gtk::accessible::Property::Label(tip)]);
-    b
 }
 
 fn buffer(lang: &str) -> sourceview5::Buffer {
@@ -114,7 +107,7 @@ fn all_text(b: &sourceview5::Buffer) -> String {
 impl Page {
     pub fn new(app: &Rc<App>, tool: &'static Tool) -> Rc<Self> {
         let wrap = app.settings.borrow().wrap;
-        let short = tool.inputs.len() == 1 && !tool.inputs[0].file;
+        let short = !tool.inputs.is_empty() && tool.inputs.iter().all(|i| !i.file);
         let root = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .spacing(12)
@@ -236,6 +229,22 @@ impl Page {
             .propagate_natural_height(true)
             .vexpand(true)
             .build();
+        let tiles = gtk::FlowBox::builder()
+            .selection_mode(gtk::SelectionMode::None)
+            .homogeneous(true)
+            .column_spacing(6)
+            .row_spacing(6)
+            .margin_start(12)
+            .margin_end(12)
+            .margin_top(12)
+            .margin_bottom(6)
+            .build();
+        let tiles_scroll = gtk::ScrolledWindow::builder()
+            .child(&tiles)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_height(true)
+            .max_content_height(320)
+            .build();
         let picture = gtk::Picture::builder()
             .can_shrink(true)
             .content_fit(gtk::ContentFit::ScaleDown)
@@ -275,6 +284,7 @@ impl Page {
         for w in [
             status.upcast_ref::<gtk::Widget>(),
             hint.upcast_ref(),
+            tiles_scroll.upcast_ref(),
             rows_scroll.upcast_ref(),
             picture.upcast_ref(),
             doc_scroll.upcast_ref(),
@@ -350,6 +360,8 @@ impl Page {
             out_view,
             rows,
             rows_scroll,
+            tiles,
+            tiles_scroll,
             picture,
             doc: docb,
             doc_scroll,
@@ -524,6 +536,18 @@ impl Page {
                 }
             });
         });
+        if self.tool.inputs[n].color {
+            add("st-pick-symbolic", "Pick from the screen", |p, n| {
+                let p = p.clone();
+                glib::spawn_future_local(async move {
+                    match picker::pick_for_tool().await {
+                        Ok(Some(c)) => p.set_text(n, &c),
+                        Ok(None) => {}
+                        Err(e) => p.toast(&e),
+                    }
+                });
+            });
+        }
         if self.tool.inputs[n].file {
             add("document-open-symbolic", "Open a file", |p, n| {
                 let p = p.clone();
@@ -682,57 +706,25 @@ impl Page {
             self.rows.remove(&c);
         }
         for (k, v) in &o.rows {
-            let row = gtk::Box::builder()
-                .spacing(6)
-                .margin_start(12)
-                .margin_end(6)
-                .margin_top(4)
-                .margin_bottom(4)
-                .build();
-            let col = gtk::Box::builder()
-                .orientation(gtk::Orientation::Vertical)
-                .hexpand(true)
-                .valign(gtk::Align::Center)
-                .build();
-            col.append(
-                &gtk::Label::builder()
-                    .label(k)
-                    .xalign(0.0)
-                    .css_classes(["caption", "dim-label"])
-                    .build(),
-            );
-            let plain = gtk::pango::AttrList::new();
-            plain.insert(gtk::pango::AttrInt::new_insert_hyphens(false));
-            col.append(
-                &gtk::Label::builder()
-                    .label(v)
-                    .attributes(&plain)
-                    .xalign(0.0)
-                    .wrap(true)
-                    .wrap_mode(gtk::pango::WrapMode::Char)
-                    .selectable(true)
-                    .focusable(false)
-                    .css_classes(["value"])
-                    .build(),
-            );
-            row.append(&col);
-            let b = icon_button("edit-copy-symbolic", &format!("Copy {k}"));
-            b.set_valign(gtk::Align::Center);
-            let (w, v) = (Rc::downgrade(self), v.clone());
-            b.connect_clicked(move |_| {
-                if let Some(p) = w.upgrade() {
-                    p.copy_text(&v)
-                }
-            });
-            row.append(&b);
-            self.rows.append(
-                &gtk::ListBoxRow::builder()
-                    .child(&row)
-                    .activatable(false)
-                    .focusable(false)
-                    .build(),
-            );
+            self.rows.append(&parts::value_row(k, v, self.copier()));
         }
+        while let Some(c) = self.tiles.first_child() {
+            self.tiles.remove(&c);
+        }
+        self.tiles
+            .set_max_children_per_line(o.swatches.len().clamp(1, 11) as u32);
+        for s in &o.swatches {
+            // A long notation doesn't fit, and HEX says the same.
+            let [r, g, b, _] = s.color;
+            let short = match s.value.len() {
+                0..=9 => s.value.clone(),
+                _ => format!("#{r:02x}{g:02x}{b:02x}"),
+            };
+            let t = parts::tile(s, &short, self.copier());
+            t.set_size_request(84, 64);
+            self.tiles.append(&t);
+        }
+        self.tiles_scroll.set_visible(!o.swatches.is_empty());
         self.rows_scroll.set_visible(!o.rows.is_empty());
         self.rows_scroll.set_vexpand(o.text.is_empty());
 
@@ -807,6 +799,15 @@ impl Page {
         }
     }
 
+    fn copier(self: &Rc<Self>) -> impl Fn(&str) + 'static {
+        let w = Rc::downgrade(self);
+        move |t| {
+            if let Some(p) = w.upgrade() {
+                p.copy_text(t)
+            }
+        }
+    }
+
     fn copy_text(&self, t: &str) {
         if let Some(a) = self.app.upgrade() {
             a.copy(t, self.tool.secret)
@@ -844,6 +845,7 @@ impl Page {
                 None => (
                     o.text.clone().into_bytes(),
                     match o.lang {
+                        "" if o.text.starts_with("GIMP Palette") => "gpl",
                         "" => "txt",
                         "markdown" => "md",
                         l => l,

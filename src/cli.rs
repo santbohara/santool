@@ -17,12 +17,12 @@ pub fn slug(s: &str) -> String {
 
 pub fn usage() -> String {
     let mut s = String::from(
-        "Santool: offline developer tools\n\nUsage:\n  santool                      Open the window\n  santool gui [TOOL]           Open the window at a tool\n  santool toggle               Show or hide the window\n  santool view [FILE...]       Read Markdown files, with their pictures\n  santool TOOL [OPTIONS] [FILE]  Run a tool here (reads standard input without FILE)\n  santool TOOL --help          Show the options of a tool\n",
+        "Santool: offline developer tools\n\nUsage:\n  santool                      Open the window\n  santool gui [TOOL]           Open the window at a tool\n  santool toggle               Show or hide the window\n  santool view [FILE...]       Read Markdown files, with their pictures\n  santool color [OPTIONS]      Pick a color from the screen, and copy it\n  santool TOOL [OPTIONS] [FILE]  Run a tool here (reads standard input without FILE)\n  santool TOOL --help          Show the options of a tool\n",
     );
     for g in tools::GROUPS {
         s += &format!("\n{g}\n");
         for t in tools::all().filter(|t| t.group == *g) {
-            s += &format!("  {:<14} {}\n", t.id, t.about);
+            s += &format!("  {:<15} {}\n", t.id, t.about);
         }
     }
     s
@@ -31,6 +31,8 @@ pub fn usage() -> String {
 pub fn tool_help(t: &Tool) -> String {
     let files = match t.inputs.len() {
         0 => "",
+        1 if t.inputs[0].color => " [COLOR]",
+        _ if t.inputs[0].color => " COLOR COLOR",
         1 => " [FILE]",
         _ => " FILE FILE",
     };
@@ -207,6 +209,8 @@ pub fn run(t: &'static Tool, args: &[String]) -> Res<()> {
     let get = |n: usize| -> Res<Data> {
         match files.get(n).map(String::as_str) {
             Some("-") => stdin(),
+            // Colors are short enough to be given right here.
+            Some(c) if t.inputs[n].color => Ok(Data::Text(c.into())),
             None if n == 0 && !t.runs_empty => stdin(),
             None if n == 0 && !t.inputs.is_empty() && !std::io::stdin().is_terminal() => stdin(),
             None if n == 0 => Ok(Data::default()),
@@ -226,7 +230,8 @@ pub fn run(t: &'static Tool, args: &[String]) -> Res<()> {
                 }
             }
             None => Err(format!(
-                "This tool needs two files. Try: santool {} --help",
+                "This tool needs two {}. Try: santool {} --help",
+                if t.inputs[n].color { "colors" } else { "files" },
                 t.id
             )),
         }

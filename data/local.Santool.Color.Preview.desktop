@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Santool Color Preview
+Comment=Shows the color under the pointer for the color picker
+Exec=/usr/libexec/santool-color
+Icon=local.Santool
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+
+- A color picker: click on any point of the screen and its color is copied. Start it with a shortcut that you set in Preferences, from the tray icon, from the application menu or with `santool color`. It copies HEX unless you choose RGB, HSL, OKLCH or another format, and can show the color in all of them.
+- On KDE Plasma, a box beside the pointer shows the color under it, its code and its name while you move. The mouse wheel enlarges the pixels around the pointer. Other desktops show their own picker.
+- To do that, a small separate program reads the screen when you start picking. It has no network either, keeps the picture in memory only until you click, and hands over nothing but the color. A setting turns it off, and the desktop's own picker is used instead.
+- Four color tools: a converter between all common notations, palettes from one color or a random one (for CSS, SCSS, Tailwind, JSON and GIMP), a contrast checker that suggests the nearest readable color, and the main colors of a picture.
+- Copying a color such as `#1b8ac4` offers the converter.
+- Switching a system-wide shortcut off gives its keys back right away.
+
 ## 1.2.0
 
 - Reads Markdown files: double-click one, or run `santool view FILE`. Shows pictures from this computer, follows links, and has a list of headings, search, zoom and automatic reloading. It runs apart from the tools, with the same block on the network.

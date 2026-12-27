@@ -8,6 +8,7 @@ kind=${1:?usage: $0 deb|rpm|AppImage}
 file=$(ls "$PWD"/dist/santool-*."$kind")
 export DEBIAN_FRONTEND=noninteractive
 run=santool
+preview=/usr/libexec/santool-color
 
 case $kind in
   deb)
@@ -30,16 +31,21 @@ case $kind in
     chmod +x /tmp/santool.AppImage
     (cd /tmp && ./santool.AppImage --appimage-extract > /dev/null)
     run=/tmp/squashfs-root/AppRun
+    preview=/tmp/squashfs-root/usr/libexec/santool-color
+    # As AppRun sets it for the programs it starts.
+    export LD_LIBRARY_PATH=/tmp/squashfs-root/usr/lib
     ;;
 esac
 
 "$run" --version
 test "$(echo '{"a": [1, 2]}' | "$run" json --indent minified)" = '{"a":[1,2]}'
+test "$("$run" contrast black white | head -n 1 | tr -s ' ')" = 'Contrast 21.00 : 1'
 echo "command line: ok"
 
-# Once installed, Markdown files can be opened with it. (An AppImage installs nothing.)
+# Once installed, Markdown files can be opened with it and colors picked. (An AppImage installs nothing.)
 if [ "$kind" != AppImage ]; then
   grep -q '^MimeType=text/markdown;' /usr/share/applications/local.Santool.Viewer.desktop
+  grep -q '^Exec=santool color ' /usr/share/applications/local.Santool.Color.desktop
 fi
 
 # The window opens, answers, holds no internet socket, and quits when asked.
@@ -84,7 +90,14 @@ try() {
 try window local.Santool /local/Santool quit "$1" gui markdown
 printf '# Title\n\n[link](https://example.com) and `code`\n' > /tmp/readme.md
 try viewer local.Santool.Viewer /local/Santool/Viewer/window/1 close "$1" view /tmp/readme.md
+# No desktop runs here, so nothing can pick a color. That must be said plainly.
+if "$1" color --print 2> /tmp/color.log; then exit 1; fi
+grep 'no color picker' /tmp/color.log
+code=0; "$2" hex > /tmp/color.log 2>&1 || code=$?
+cat /tmp/color.log
+test "$code" = 3
+echo "color picker: ok"
 E2
 export DISPLAY=:7 GDK_BACKEND=x11 GSK_RENDERER=cairo XDG_RUNTIME_DIR=/tmp/runtime
 mkdir -pm 700 "$XDG_RUNTIME_DIR"
-timeout 90 dbus-run-session -- bash /tmp/window.sh "$run"
+timeout 90 dbus-run-session -- bash /tmp/window.sh "$run" "$preview"
