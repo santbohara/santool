@@ -31,7 +31,7 @@ choose *Open With*, pick **Santool Markdown Viewer** and make it the default. Or
 
 <p align="center"><img src="docs/screenshots/viewer.png" width="680" alt="A Markdown file with a picture, a list and a table, open in the viewer"></p>
 
-It shows pictures that are on this computer, including SVG. Pictures on the internet
+It shows pictures stored on your computer, including SVG. Pictures on the internet
 are only named, because nothing is ever downloaded. Web links open in your browser
 when you click them, other Markdown files open in the same window, and any other file
 is shown in its folder rather than opened.
@@ -68,17 +68,23 @@ go. Esc or a right click cancels. It reads English and Nepali, also mixed in one
 
 To start it with a key, turn on *Shortcut to copy text* in Preferences; it works while
 Santool is in the tray. It is also in the tray menu, and in the application menu as
-**Santool Text Extractor**. This works on KDE Plasma only, so far.
+**Santool Text Extractor**. It needs KDE Plasma; other desktops aren't supported yet.
 
-The reading is done by [Tesseract](https://github.com/tesseract-ocr/tesseract), on this
-computer. The packages for Fedora, Ubuntu and Debian bring it along with both
-languages, unless your system skips recommended packages. More languages can be
-installed, and are then listed in Preferences.
+Santool recognizes the text with
+[Tesseract](https://github.com/tesseract-ocr/tesseract), a free and open-source engine.
+It works offline, on your own computer: nothing is sent over the internet.
 
-| | Fedora | Ubuntu, Debian |
+The `.rpm` and `.deb` packages install Tesseract with English and Nepali, unless your
+package manager is set to skip recommended packages. If you use the AppImage or the
+`.tar.gz`, install Tesseract 5 and the languages you need from your distribution:
+
+| Language | Fedora | Ubuntu, Debian |
 | --- | --- | --- |
 | English | `tesseract-langpack-eng` | `tesseract-ocr` |
 | Nepali | `tesseract-langpack-nep` | `tesseract-ocr-nep` |
+
+Any other language that Tesseract has can be added the same way. Preferences lists the
+installed ones, and lets you choose which to look for.
 
 Ordinary text is read well. Check code before you use it: `|` or `a` may come out as
 another character, and the spaces at the start of a line are lost.
@@ -93,7 +99,8 @@ another character, and the spaces at the start of a line are lost.
   you start, and keeps it in memory until you have chosen. All it hands over is one
   color, or the text in the box ([src/screen/](src/screen/mod.rs)). Tesseract runs
   inside it, so it has no network either. For colors you can turn off *Show the color
-  while picking*: then the desktop picks, and nothing here reads the screen.
+  while picking*: then your desktop does the picking, and Santool doesn't read the
+  screen.
 - **Nothing saved.** Only preferences are stored, in `~/.config/santool/settings.json`.
 - **No plugins, accounts, telemetry or update checks.**
 
@@ -120,7 +127,7 @@ The packages are for 64-bit Intel and AMD computers.
 | Fedora 41, RHEL 10 or newer | `sudo dnf install ./santool-<version>-linux-x86_64.rpm` |
 | Ubuntu 24.04, Debian 13 or newer | `sudo apt install ./santool-<version>-linux-x86_64.deb` |
 | Any with glibc 2.39 or newer | `chmod +x santool-<version>-linux-x86_64.AppImage`, then run it |
-| Any with GTK 4.14, libadwaita 1.5 and GtkSourceView 5 | unpack the `.tar.gz` and put `santool` on your `PATH` |
+| Any with GTK 4.14, libadwaita 1.5 and GtkSourceView 5 | unpack the `.tar.gz` and put `santool` and `santool-screen` in the same folder on your `PATH` |
 
 On RHEL, GtkSourceView 5 may need an extra repository such as EPEL. The packages
 are not signed; check them against `SHA256SUMS.txt`.

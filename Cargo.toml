@@ -81,7 +81,7 @@ priority = "optional"
 depends = "$auto, librsvg2-common"
 # Reads text on the screen, in English and Nepali.
 recommends = "tesseract-ocr, tesseract-ocr-eng, tesseract-ocr-nep"
-extended-description = "Formatters, converters, encoders, generators, a regex tester, text comparison, a Markdown preview, a color picker, a text extractor for the screen, Nepali dates and more. Everything runs on this computer, and the program blocks its own network access."
+extended-description = "Formatters, converters, encoders, generators, a regex tester, text comparison, a Markdown preview, a color picker, a text extractor for the screen, Nepali dates and more. Everything runs on your own computer, and the program blocks its own network access."
 assets = [
     ["target/release/santool", "usr/bin/", "755"],
     ["target/release/santool-screen", "usr/libexec/", "755"],

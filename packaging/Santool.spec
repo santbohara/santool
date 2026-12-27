@@ -33,7 +33,7 @@ ExclusiveArch:  x86_64 aarch64
 %description
 Santool is a set of everyday developer tools in one window: formatters,
 converters, encoders, generators, a regex tester, text comparison, a Markdown
-preview, Nepali dates and land area, and more. Everything runs on this
+preview, Nepali dates and land area, and more. Everything runs on your own
 computer. At startup the program asks the kernel to refuse it all network
 access, and it never saves what is entered into it.
 
