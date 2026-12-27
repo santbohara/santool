@@ -1,4 +1,5 @@
 //! The window.
+mod clipboard;
 mod doc;
 mod page;
 mod portal;
@@ -775,35 +776,29 @@ impl App {
     }
 
     pub fn copy(&self, t: &str, secret: bool) {
-        let text = gdk::ContentProvider::for_value(&t.to_value());
         let hidden = secret || self.settings.borrow().private_copy;
-        let c = if hidden {
-            // The marker password managers use, which KDE's clipboard history respects.
-            let mark = gdk::ContentProvider::for_bytes(
-                "x-kde-passwordManagerHint",
-                &glib::Bytes::from_static(b"secret"),
-            );
-            gdk::ContentProvider::new_union(&[text, mark])
-        } else {
-            text
-        };
-        match self.window.clipboard().set_content(Some(&c)) {
-            Ok(()) => self.toast(if hidden {
-                "Copied, hidden from clipboard history"
-            } else {
-                "Copied"
-            }),
-            Err(_) => self.toast("Couldn't copy"),
+        self.toast(clipboard::text(&self.window.clipboard(), t, hidden).message())
+    }
+
+    pub fn copy_image(&self, t: &gdk::Texture, secret: bool) {
+        let hidden = secret || self.settings.borrow().private_copy;
+        self.toast(clipboard::image(&self.window.clipboard(), t, hidden).message())
+    }
+
+    /// Copies selected text if it needs a marker, and says whether it did.
+    /// Everything else is left to GTK.
+    fn copy_selected(&self, t: &str, secret: bool) -> bool {
+        let hidden = secret || self.settings.borrow().private_copy;
+        if hidden {
+            self.copy(t, true)
         }
+        hidden
     }
 
     /// Offers a fitting tool for what was copied elsewhere. Only runs when the window gains focus.
     fn look_at_clipboard(self: &Rc<Self>) {
         let c = self.window.clipboard();
-        if !self.settings.borrow().detect_clipboard
-            || c.is_local()
-            || c.formats().contain_mime_type("x-kde-passwordManagerHint")
-        {
+        if !self.settings.borrow().detect_clipboard || c.is_local() {
             return;
         }
         if !c.formats().contains_type(glib::Type::STRING)
@@ -813,6 +808,9 @@ impl App {
         }
         let u = self.clone();
         glib::spawn_future_local(async move {
+            if clipboard::is_marked(&c).await {
+                return;
+            }
             let Ok(Some(t)) = c.read_text_future().await else {
                 return;
             };
@@ -840,6 +838,11 @@ impl App {
                 }
             }
         });
+    }
+
+    /// Whether a tool is being offered for what was copied elsewhere.
+    pub fn offering(&self) -> bool {
+        self.offer.borrow().is_some()
     }
 
     pub fn preferences(self: &Rc<Self>) {
@@ -946,8 +949,12 @@ impl App {
             }),
         ));
         g.add(&switch(
-            "Keep all copies out of clipboard history",
-            "Passwords and tokens are always kept out",
+            "Mark all copies as secret",
+            if clipboard::can_mark(&WidgetExt::display(&self.window)) {
+                "Clipboard histories that know the marker, such as KDE's, leave them out. What you copy from the Password and JWT tools is always marked"
+            } else {
+                "This desktop has no way to mark copies, so a clipboard history can keep them, passwords and tokens too"
+            },
             s.private_copy,
             Box::new(|u, on| u.change(|s| s.private_copy = on)),
         ));

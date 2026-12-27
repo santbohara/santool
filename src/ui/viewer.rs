@@ -4,7 +4,7 @@
 //! from someone else never shares memory with passwords or tokens entered
 //! there. The block on the network covers it just the same.
 use super::doc::{Live, Render, Shown};
-use super::{portal, style, texture};
+use super::{clipboard, portal, style, texture};
 use crate::picture::{self, Place};
 use crate::settings::Settings;
 use crate::tool::{Block, Image};
@@ -433,10 +433,7 @@ impl Viewer {
         });
         act("reload", |v| v.reload());
         act("close", |v| v.window.close());
-        act("copy-source", |v| {
-            v.window.clipboard().set_text(&v.source.borrow());
-            v.toast("Copied");
-        });
+        act("copy-source", |v| v.copy(&v.source.borrow()));
         act("open-with", |v| {
             v.ask_desktop(|v, p| async move { portal::open_with(&v.window, &p).await })
         });
@@ -611,6 +608,12 @@ impl Viewer {
         });
     }
 
+    /// The preference is that of the tools, which run apart and may have changed it.
+    fn copy(&self, t: &str) {
+        let hidden = Settings::load().private_copy;
+        self.toast(clipboard::text(&self.window.clipboard(), t, hidden).message())
+    }
+
     fn toast(&self, t: &str) {
         self.add_toast(t);
     }
@@ -769,8 +772,7 @@ impl Viewer {
             }),
             copy: Rc::new(move |t| {
                 if let Some(v) = c.upgrade() {
-                    v.window.clipboard().set_text(t);
-                    v.toast("Copied")
+                    v.copy(t)
                 }
             }),
             dark: adw::StyleManager::default().is_dark(),
@@ -783,6 +785,14 @@ impl Viewer {
         if matches!(at, At::Top) {
             self.scroll.vadjustment().set_value(0.0)
         }
+        let w = Rc::downgrade(self);
+        let keep: Rc<dyn Fn(&str) -> bool> = Rc::new(move |t| {
+            let hidden = Settings::load().private_copy;
+            if let (Some(v), true) = (w.upgrade(), hidden) {
+                v.copy(t)
+            }
+            hidden
+        });
         let v = self.clone();
         glib::spawn_future_local(async move {
             // A long document is drawn in slices, so its start is there at
@@ -790,6 +800,9 @@ impl Viewer {
             let (mut start, mut slice) = (Instant::now(), 80);
             for b in &blocks {
                 r.add(b);
+                if let Some(w) = v.doc.last_child() {
+                    clipboard::guard(&w, &keep)
+                }
                 if start.elapsed() > Duration::from_millis(slice) {
                     glib::timeout_future_with_priority(
                         glib::Priority::DEFAULT_IDLE,

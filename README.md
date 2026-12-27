@@ -46,8 +46,18 @@ memory with the passwords or tokens you enter into the tools.
 - **Nothing saved.** Only preferences are stored, in `~/.config/santool/settings.json`.
 - **No plugins, accounts, telemetry or update checks.**
 
-Text you copy is visible to other programs, as with any clipboard. Passwords and
-tokens are marked so that clipboard histories can leave them out.
+Text you copy is visible to other programs, as with any clipboard. What you copy from
+the Password and JWT tools is marked as secret, the way password managers do it, and
+Preferences can have everything marked. KDE's clipboard history leaves marked copies
+out, and so can any other that knows the marker.
+
+- Marking works on X11, and on Wayland with KDE Plasma and other desktops that let
+  programs manage the clipboard, such as Sway and Hyprland. GNOME on Wayland doesn't.
+  Where it can't be done, Santool says so when you copy.
+- A marked copy is gone from the clipboard once you quit Santool, because nothing
+  else has kept it.
+- Selecting text also makes it available to a middle click, without the marker. KDE
+  keeps such selections in its history only if you turn that on.
 
 ## Install
 
@@ -84,6 +94,10 @@ Ubuntu and Debian.
 cargo test
 cargo run --release
 ```
+
+`packaging/cliptest.sh` copies passwords in a private, invisible Plasma desktop and
+checks that they stay out of its clipboard history. It needs KDE Plasma and
+wl-clipboard, so run it before a release: GitHub only runs the tests.
 
 `packaging/linux/package.sh` makes every package on Ubuntu 24.04.
 `packaging/build-rpm.sh` makes an RPM for the Fedora version it runs on.
