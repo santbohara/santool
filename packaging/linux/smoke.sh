@@ -31,9 +31,14 @@ case $kind in
     chmod +x /tmp/santool.AppImage
     (cd /tmp && ./santool.AppImage --appimage-extract > /dev/null)
     run=/tmp/squashfs-root/AppRun
-    screen=/tmp/squashfs-root/usr/libexec/santool-screen
-    # As AppRun sets it for the programs it starts.
-    export LD_LIBRARY_PATH=/tmp/squashfs-root/usr/lib
+    # As AppRun sets it for the programs it starts. Only for this one: the
+    # system's own tools, such as gdbus, may not work with the older libraries.
+    screen=/tmp/santool-screen
+    cat > "$screen" <<'E1'
+#!/bin/sh
+LD_LIBRARY_PATH=/tmp/squashfs-root/usr/lib exec /tmp/squashfs-root/usr/libexec/santool-screen "$@"
+E1
+    chmod +x "$screen"
     ;;
 esac
 
@@ -85,6 +90,9 @@ try() {
     sleep 0.5
   done
   cat /tmp/window.log
+  # Says whether it is the program that is stuck, or the question that failed.
+  kill -0 "$app" && echo "it is still running"
+  ask List || true
   echo "the $name never answered" >&2
   exit 1
 }
@@ -102,7 +110,9 @@ echo "color picker: ok"
 if "$1" extract --print 2> /tmp/text.log; then exit 1; fi
 cat /tmp/text.log
 grep 'needs Tesseract' /tmp/text.log
-if [ "$3" = deb ]; then
+# With it, only the desktop is missing. For the AppImage this also shows that the
+# system's Tesseract works together with the libraries in there.
+if [ "$3" != rpm ]; then
   apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-nep > /dev/null
   "$1" extract --help | grep 'Installed languages: eng, nep'
   if "$1" extract --print 2> /tmp/text.log; then exit 1; fi
